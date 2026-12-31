@@ -26,7 +26,7 @@ function setupView(){
  if(SETUP.names.length<8)h+='<button class="btn sec" data-a="add">+ Lägg till spelare</button>';
  h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Scoreboard och historik'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
  h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
- if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svensk kommentator"],["en","Engelsk caller"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+voiceList()+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. Prova gärna Engelsk caller.</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Arenaljud<small>Publikjubel, fanfar och pilar som slår i tavlan.</small></span></label>';
+ if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svensk kommentator"],["en","Engelsk caller"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+voiceList()+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. Prova gärna Engelsk caller.</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Ljudeffekter<small>Pilar som slår i tavlan och fanfar vid vinst.</small></span></label>';
  h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
  PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}app.innerHTML=h}
 function voiceList(){var V=DartVoice.list(SETUP.vl),cur=(SETUP.vu||{})[SETUP.vl]||"";if(V.length<2)return "";
@@ -39,7 +39,7 @@ function newGame(first,wins){
  var names=SETUP.names.map(function(n,i){return (n||"").trim()||"Spelare "+(i+1)});
  var same=G&&G.names&&G.names.join("|")===names.join("|")&&G.type===SETUP.game;
  G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});
- KP="";MULT=1;save();render();if(SETUP.voice&&SETUP.snd)DartSound.warm()}
+ KP="";MULT=1;save();render();}
 /* Tar emot händelsen från spelmotorn och sköter allt som syns och hörs. */
 function after(ev,dart){
  clearFx();
@@ -134,7 +134,7 @@ function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
  if(any)t.push('matcher <b>'+G.wins.join("–")+'</b>');
  return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">Avsluta</button></div>'}
 function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
-function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");if(!was){scrollTo(0,0);if(SETUP.voice&&SETUP.snd)DartSound.warm()}PLAY=!G.over;wake();
+function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
  if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView()}
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
