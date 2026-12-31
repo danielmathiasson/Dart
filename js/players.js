@@ -90,7 +90,7 @@ function adminView(){
  app.innerHTML=h}
 function editView(){
  var p=pById(EK);if(!p)return adminView();
- app.innerHTML=top2("admin","Ändra spelare")+'<div class="ed">'+av(p,p.n,"xl")+'<strong>'+esc(p.n)+'</strong></div><div class="stack"><button class="btn sec" data-a="rename">Byt namn</button><button class="btn sec" data-a="photo1">'+(p.img?"Byt bild":"Lägg till bild")+'</button>'+(p.img?'<button class="btn sec" data-a="nophoto">Ta bort bilden</button>':"")+'<button class="btn sec" data-a="delplayer" style="color:var(--red)">Ta bort spelaren</button></div>'}
+ app.innerHTML=top2("admin","Ändra spelare")+'<div class="ed"><button class="avb" data-a="photo1" aria-label="'+(p.img?"Byt profilbild":"Lägg till profilbild")+'">'+av(p,p.n,"xl")+'<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button><small>'+(p.img?"Tryck på bilden för att byta":"Tryck på cirkeln för att lägga till bild")+'</small><strong>'+esc(p.n)+'</strong></div><div class="stack"><button class="btn sec" data-a="rename">Byt namn</button>'+(p.img?'<button class="btn sec" data-a="nophoto">Ta bort bilden</button>':"")+'<button class="btn sec" data-a="delplayer" style="color:var(--red)">Ta bort spelaren</button></div>'}
 function nameBox(t,v,act){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">'+t+'</div><div class="pl"><input id="pn" maxlength="20" value="'+esc(v)+'" placeholder="Namn" aria-label="Namn"></div><button class="btn" data-a="'+act+'">Spara</button><button class="btn sec" data-a="cclose">Avbryt</button></div>';document.getElementById("pn").focus()}
 function saveName(isNew){
  var n=document.getElementById("pn").value.trim(),p=isNew?null:pById(EK),e=ST.byName(PLAYERS,n);
@@ -99,10 +99,41 @@ function saveName(isNew){
  if(isNew){p=ST.ensure(PLAYERS,HIST,n);EK=p.id}
  else{ST.link(HIST,p);var old=ST.low(p.n);p.n=n;SETUP.names=SETUP.names.map(function(x){return ST.low(x)===old?n:x});if(G)G.names=G.names.map(function(x,i){return G.pid&&G.pid[i]===p.id?n:x});ST.link(HIST,p)}
  savePlayers();save();ov.hidden=true;editView();scrollTo(0,0)}
-function cropPhoto(file,done){
+/* Beskärning: dra för att flytta, nyp eller använd reglaget för att zooma. CR.x/y = bildens mitt mot ramens mitt i skärmpunkter. */
+var CR=null,ZMAX=6;
+function openCrop(file){
  var u=URL.createObjectURL(file),im=new Image();
- im.onload=function(){var k=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement("canvas");c.width=c.height=192;c.getContext("2d").drawImage(im,(im.naturalWidth-k)/2,(im.naturalHeight-k)/2,k,k,0,0,192,192);URL.revokeObjectURL(u);done(c.toDataURL("image/jpeg",.82))};
- im.onerror=function(){URL.revokeObjectURL(u);done(null)};im.src=u}
+ im.onerror=function(){URL.revokeObjectURL(u);toast("Bilden går inte att läsa")};
+ im.onload=function(){
+  if(!im.naturalWidth){im.onerror();return}
+  ov.hidden=false;ov.innerHTML='<div class="box crop"><div class="w" style="font-size:26px">Anpassa bilden</div><div class="stage"></div><div class="zm"><span aria-hidden="true">−</span><input type="range" id="cz" min="0" max="100" value="0" aria-label="Zooma"><span aria-hidden="true">+</span></div><p>Dra för att flytta. Nyp med två fingrar för att zooma.</p><button class="btn" data-a="cropok">Använd bilden</button><button class="btn sec" data-a="cropno">Avbryt</button></div>';
+  var st=ov.querySelector(".stage"),V=st.clientWidth;im.alt="";im.draggable=false;st.appendChild(im);
+  CR={im:im,u:u,V:V,b:V/Math.min(im.naturalWidth,im.naturalHeight),z:1,x:0,y:0,p:{}};
+  im.style.width=im.naturalWidth*CR.b+"px";im.style.height=im.naturalHeight*CR.b+"px";drawCrop();
+  st.addEventListener("pointerdown",function(e){st.setPointerCapture(e.pointerId);CR.p[e.pointerId]=[e.clientX,e.clientY];e.preventDefault()});
+  st.addEventListener("pointermove",function(e){
+   var P=CR&&CR.p,o=P&&P[e.pointerId];if(!o)return;var ids=Object.keys(P),n=[e.clientX,e.clientY];
+   if(ids.length===1){CR.x+=n[0]-o[0];CR.y+=n[1]-o[1];P[e.pointerId]=n;drawCrop();return}
+   var q=P[ids.filter(function(k){return k!==String(e.pointerId)})[0]],r=st.getBoundingClientRect(),d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(n[0]-q[0],n[1]-q[1]);
+   CR.x+=(n[0]-o[0])/2;CR.y+=(n[1]-o[1])/2;P[e.pointerId]=n;
+   if(d0>5)zoomCrop(CR.z*d1/d0,(n[0]+q[0])/2-r.left-V/2,(n[1]+q[1])/2-r.top-V/2);else drawCrop()});
+  ["pointerup","pointercancel"].forEach(function(t){st.addEventListener(t,function(e){if(CR)delete CR.p[e.pointerId]})});
+  ["touchstart","touchmove"].forEach(function(t){st.addEventListener(t,function(e){e.preventDefault()},{passive:false})}); /* annars sväljer webbläsaren nästa tryck efter ett drag */
+  st.addEventListener("wheel",function(e){e.preventDefault();var r=st.getBoundingClientRect();zoomCrop(CR.z*Math.exp(-e.deltaY*.002),e.clientX-r.left-V/2,e.clientY-r.top-V/2)},{passive:false});
+  document.getElementById("cz").addEventListener("input",function(e){zoomCrop(Math.pow(ZMAX,e.target.value/100),0,0)})};
+ im.src=u}
+/* zooma så att punkten (px,py) i ramen ligger kvar under fingrarna */
+function zoomCrop(z,px,py){z=Math.max(1,Math.min(ZMAX,z));var k=z/CR.z;CR.x=px+(CR.x-px)*k;CR.y=py+(CR.y-py)*k;CR.z=z;drawCrop()}
+function drawCrop(){
+ var s=CR.b*CR.z,mx=Math.max(0,(CR.im.naturalWidth*s-CR.V)/2),my=Math.max(0,(CR.im.naturalHeight*s-CR.V)/2);
+ CR.x=Math.max(-mx,Math.min(mx,CR.x));CR.y=Math.max(-my,Math.min(my,CR.y));
+ CR.im.style.transform="translate(-50%,-50%) translate("+CR.x+"px,"+CR.y+"px) scale("+CR.z+")";
+ document.getElementById("cz").value=Math.log(CR.z)/Math.log(ZMAX)*100}
+function closeCrop(){if(CR)URL.revokeObjectURL(CR.u);CR=null;ov.hidden=true;ov.innerHTML=""}
+function useCrop(){
+ var p=pById(EK),s=CR.b*CR.z,k=CR.V/s,c=document.createElement("canvas");c.width=c.height=320;
+ var g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(CR.im,CR.im.naturalWidth/2-CR.x/s-k/2,CR.im.naturalHeight/2-CR.y/s-k/2,k,k,0,0,320,320);
+ var u=c.toDataURL("image/jpeg",.85);closeCrop();if(p){p.img=u;savePlayers();editView()}}
 /* ---------- säkerhetskopia ---------- */
 function exportFile(){
  if(typeof claude!=="undefined"){toast("Att spara fil fungerar bara i din riktiga app");return}
@@ -121,7 +152,8 @@ var PACT={
  photo1:function(){document.getElementById("af").click()},
  delplayer:function(){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">Ta bort '+esc(pById(EK).n)+'?</div><p>Profilen och bilden tas bort. Matcherna finns kvar i historiken.</p><button class="btn dng" data-a="delyes">Ja, ta bort</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'},
  delyes:function(){var p=pById(EK);ST.unlink(HIST,p);PLAYERS=PLAYERS.filter(function(x){return x!==p});if(G&&G.pid)G.pid=G.pid.map(function(x){return x===p.id?null:x});ov.hidden=true;savePlayers();save();adminView();scrollTo(0,0)},
+ cropok:useCrop,cropno:closeCrop,
  "export":exportFile,"import":function(){document.getElementById("bf").click()}};
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b&&PACT.hasOwnProperty(b.dataset.a))PACT[b.dataset.a](b.dataset.v)});
-document.getElementById("af").addEventListener("change",function(e){var f=e.target.files[0],p=pById(EK);e.target.value="";if(f&&p)cropPhoto(f,function(u){if(!u){toast("Bilden går inte att läsa");return}p.img=u;savePlayers();editView()})});
+document.getElementById("af").addEventListener("change",function(e){var f=e.target.files[0];e.target.value="";if(f&&pById(EK))openCrop(f)});
 document.getElementById("bf").addEventListener("change",function(e){var f=e.target.files[0];e.target.value="";if(f)importFile(f)});
