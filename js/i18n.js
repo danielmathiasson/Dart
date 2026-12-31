@@ -89,7 +89,7 @@ var D={
  "Next player":["Nästa spelare","Nächster Spieler"],
  "Hit":["Träff","Treffer"],
  "Menu":["Meny","Menü"],
- "Undo":["Ångra","Rückgängig"],
+ "Undo":["Ångra","Undo"],
  "Wins":["Vinner","Gewinnt"],
  "Tap to continue":["Tryck för att fortsätta","Tippen, um fortzufahren"],
  "Use":["Använd","Übernehmen"],
