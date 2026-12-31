@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.8.1";
+var APPVER="2.9.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -18,6 +18,7 @@ function leave(){PLAY=false;clearTimeout(BT);wake();clearFx();if(document.body.c
 /* ---------- menyraden längst ner (döljs under match) ---------- */
 var NAV=[["home","Play",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/>'],
  ["admin","Players",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>'],
+ ["cup","Tournament",'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 5 3.5 5M17 6h3c0 3-1.2 5-3.5 5M12 14v4M8.5 20h7"/>'],
  ["stats","Stats",'<path d="M5 20v-6M12 20V5M19 20v-9" stroke-width="3"/>'],
  ["settings","Settings",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
 var VW="";
@@ -38,9 +39,9 @@ function setupView(){
  if(SETUP.bot)h+='<div class="slot"><button data-a="slot" data-v="bot" aria-label="'+T("{0}, change level",DartBot.name(SETUP.bot))+'">'+botAv()+'<span class="nm2">'+DartBot.name(SETUP.bot)+'</span></button><button class="rm" data-a="delbot" aria-label="'+T("Remove the computer from the match")+'">'+ICO.x+'</button></div>';
  if(tot<8)h+='<div class="slot add"><button data-a="slot" data-v="'+n+'"><span class="av" aria-hidden="true">+</span><span class="nm2">'+T("Add")+'</span></button></div>';
  h+='</div><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
- leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET)sheetView()}
+ leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET&&SHEET.k!=="cup")sheetView()}
 function openSheet(s){SHEET=s;sheetView();ov.firstChild.scrollTop=0}
-function closeSheet(){SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
+function closeSheet(){if(!SHEET)return;SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
 function sheetView(){
  var x=SETUP.game==="x01",h,k=ov.firstChild&&SHEET.on?ov.firstChild.scrollTop:0,b=SETUP.bot,i=SHEET.i;
  function hd(t){return '<div class="sh"><b>'+t+'</b><button data-a="sclose" aria-label="'+T("Close")+'">'+ICO.x+'</button></div>'}
@@ -72,7 +73,7 @@ function settingsView(){
  leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?T("Best of {0} sets: first to {1}. Each set: first to {2} legs.",f.sets,E.need(f.sets),E.need(f.legs)):f.legs>1?T("Best of {0} legs: first to {1}.",f.legs,E.need(f.legs)):T("A single leg decides the match.")}
 /* ---------- core ---------- */
-function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});botReset();E.undo(G);while(isBot(G.cur)&&G.hist.length)E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
+function undo(){if(!G||!G.hist.length)return;if(G.over){HIST=HIST.filter(function(h){return h.id!==G.hid});cupUndo()}botReset();E.undo(G);while(isBot(G.cur)&&G.hist.length)E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
 function newGame(first,wins){
  var names=SETUP.names.map(function(n,i){return ST.guest(n)?T("Player {0}",i+1):n.trim()}),lv=SETUP.bot,hn=names.length;
  if(lv)names.push(DartBot.name(lv));
@@ -87,7 +88,7 @@ function after(ev,dart,bot){
  if(ev.ev==="reject"){toast(ev.msg||T("That score is not possible"));return}
  MULT=1;if(ev.ev!=="dart")KP="";
  var nm=ev.i==null?"":G.names[ev.i];
- if(ev.ev==="match"){record();save();render();ov.hidden=true;winScene(dart||(G.type==="clock"?{n:25,m:2}:null));say("win",nm);return}
+ if(ev.ev==="match"){record();cupResult();save();render();ov.hidden=true;winScene(dart||(G.type==="clock"?{n:25,m:2}:null));say("win",nm);return}
  save();render();
  if(ev.ev==="leg"){fx("leg","Leg",nm+legScore(G.legs),dart||(G.type==="clock"?{n:25,m:2}:null));say("leg",nm)}
  else if(ev.ev==="set"){fx("leg","Set",nm+legScore(G.sets),dart||(G.type==="clock"?{n:25,m:2}:null));say("set",nm)}
@@ -110,7 +111,7 @@ function showWin(){
  var res=result(G),x=G.type==="x01";
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="bigcup">'+cup(gp(G.win))+'</div><div class="w">'+esc(T("{0} wins!",G.names[G.win]))+'</div>'+(res&&G.names.length===2?'<div class="res">'+res+'</div>':"")
  +(x?'<table class="ws"><tr><th></th><th>'+T("Average")+'</th><th>'+T("Checkout")+'</th><th>180</th><th>140+</th><th>100+</th></tr>'+G.names.map(function(n,i){var s=G.st[i];return '<tr><td>'+esc(n)+'</td><td>'+dec(E.avg(s))+'</td><td>'+(s.co||"–")+'</td><td>'+s.n180+'</td><td>'+s.n140+'</td><td>'+s.n100+'</td></tr>'}).join("")+'</table>':"")
- +'<p>'+T("Matches won in this series:")+' '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">'+T("Rematch")+'</button><button class="btn sec" data-a="undo">'+T("Undo last")+'</button><button class="btn sec" data-a="menu">'+T("New match / settings")+'</button></div>'}
+ +(G.cup?'<button class="btn" data-a="cback">'+T("To the tournament")+'</button><button class="btn sec" data-a="undo">'+T("Undo last")+'</button></div>':'<p>'+T("Matches won in this series:")+' '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">'+T("Rematch")+'</button><button class="btn sec" data-a="undo">'+T("Undo last")+'</button><button class="btn sec" data-a="menu">'+T("New match / settings")+'</button></div>')}
 function askEnd(next){
  clearFx();
  var pos=G.fmt.sets>1?T("Score in sets: {0}.",G.sets.join("–"))+" ":G.fmt.legs>1?T("Score in legs: {0}.",G.legs.join("–"))+" ":"";
@@ -192,7 +193,7 @@ function topBar(t){return '<div class="bar"><button class="btn sec sm" data-a="m
 function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
  if(f.sets>1)t.push('<b>Set '+(G.setIdx+1)+'</b>');
  if(f.sets>1||f.legs>1)t.push('<b>Leg '+(G.legIdx+1)+'</b>',(f.sets>1?T("first to {0} sets",E.need(f.sets)):T("first to {0} legs",E.need(f.legs))));
- if(any)t.push(T("matches {0}",'<b>'+G.wins.join("–")+'</b>'));
+ if(G.cup)t.unshift('<b>'+cupLab()+'</b>');else if(any)t.push(T("matches {0}",'<b>'+G.wins.join("–")+'</b>'));
  return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">'+T("End")+'</button></div>'}
 function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+T("{0} sets {1} legs",G.sets[i],G.legs[i])+'</em>':f.legs>1?'<em>'+T("{0} legs",G.legs[i])+'</em>':""}
 function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");app.classList.remove("hm");enter("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
@@ -230,7 +231,7 @@ function winScene(hit){
  d.id="fx";d.className="win";d.type="button";d.dataset.a="skipwin";d.setAttribute("aria-label",T("{0} wins the match. Tap to continue.",nm));
  d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.3+"s");
  for(i=0;i<56;i++){var L=i%2;h+='<em style="'+(L?"left":"right")+':-12px;background:'+COL[i%4]+';--x:'+Math.round((L?1:-1)*rnd(40,330))+'px;--y:'+Math.round(-rnd(260,640))+'px;--r:'+Math.round(rnd(-700,700))+'deg;animation-delay:calc(var(--hit) + '+rnd(.75,1.35).toFixed(2)+'s)"></em>'}
- d.innerHTML='<div class="flash"></div><div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>'+T("Wins")+'</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">'+T("Tap to continue")+'</small>';
+ d.innerHTML='<div class="flash"></div><div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong'+(cupFinal()?' class="tw"':"")+'>'+T(cupFinal()?"Wins the tournament":"Wins")+'</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">'+T("Tap to continue")+'</small>';
  document.body.appendChild(d);buzz([0,280,80,120,80,120,200]);SCENEEND=showWin;fxT=setTimeout(endScene,4600)}
 var ICO=DartBoard.ICON;
 var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
@@ -319,7 +320,8 @@ document.addEventListener("click",function(e){
  else if(a==="outn"){ov.hidden=true;sendTotal(+KP,+v)}
  else if(a==="resume"){ov.hidden=true;render()}
  else if(a==="endask"){askEnd()}
- else if(a==="endyes"){ov.hidden=true;G=null;KP="";save();setupView()}
+ else if(a==="endyes"){var ct=G&&G.cup&&G.cup.t;ov.hidden=true;G=null;KP="";save();if(ct&&cupById(ct)){leave();openCup(ct)}else setupView()}
+ else if(a==="menu"&&cupNow()){CACT.cback()}
  else if(a==="menu"){ov.hidden=true;if(G&&!G.over){setupView()}else{G=null;save();setupView()}}
  else if(a==="rematch"){ov.hidden=true;clearFx();var w=G.wins,nm=G.names,st=G.start,db=G.dbl,ty=G.type,first=(G.win+1)%nm.length;SETUP.legs=G.fmt.legs;SETUP.sets=G.fmt.sets;
   SETUP.game=ty;SETUP.start=st;SETUP.dbl=db;SETUP.names=nm.filter(function(_,i){return !isBot(i)});SETUP.bot=G.bot?G.bot.filter(Boolean)[0].l:0;newGame(first,w)}
@@ -354,6 +356,6 @@ ov.addEventListener("click",function(e){if(e.target===ov&&SHEET)closeSheet()});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();settingsView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
-load();loadPlayers();
+load();loadPlayers();loadCups();
 setupView();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

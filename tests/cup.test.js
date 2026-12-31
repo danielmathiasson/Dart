@@ -1,0 +1,10 @@
+const test=require("node:test"),a=require("node:assert/strict"),C=require("../js/cup.js");
+const mk=(fmt,n,x)=>C.create(Object.assign({name:"T",fmt,pl:Array.from({length:n},(_,i)=>({n:"S"+i})),groups:C.defGroups(n),adv:2,bronze:false,set:{type:"x01",start:501,dbl:true,legs:3,ko:3}},x));
+const play=t=>{let c=0,s;while((s=C.status(t)).next.length){const m=s.next[0],w=Math.random()<.5?0:1,l=[0,0];l[w]=2;l[1-w]=c%2;a.notEqual(m.a,m.b);a.ok(C.setRes(t,m.id,{w,l,av:null}));a.ok(++c<600)}a.ok(s.over);return c};
+test("alla upplägg och antal spelare går att spela klart, med rätt antal matcher",()=>{for(let n=4;n<=32;n++)for(const f of["rr","grp","ko","gko"]){if(!C.allowed(f,n))continue;
+ const gs=f==="grp"||f==="gko"?C.groupOpts(n):[0];for(const g of gs)for(const adv of f==="gko"?C.advOpts(n,g):[0])for(const bronze of f==="ko"||f==="gko"?[false,true]:[false]){
+  const t=mk(f,n,{groups:g,adv,bronze}),want=C.count(f,n,g,adv,bronze);a.equal(C.status(t).total,want,[f,n,g,adv,bronze].join());a.equal(play(t),want,[f,n,g,adv,bronze].join());a.equal(C.status(t).win===null,f==="grp");a.ok(C.valid(JSON.parse(JSON.stringify(t))))}}});
+test("utslagning: alla är med och bara vinnaren är obesegrad",()=>{for(let n=4;n<=32;n++){const t=mk("ko",n);play(t);const L=t.m.filter(m=>m.res).map(C.loser);a.equal(new Set(L).size,n-1);a.ok(!L.includes(C.status(t).win))}});
+test("de bästa i varje grupp går vidare",()=>{for(let n=6;n<=32;n++){const t=mk("gko",n);play(t);const go=t.gs.flatMap((_,g)=>C.table(t,g).slice(0,2).map(r=>r.i)).sort(),inn=[...new Set(t.m.filter(m=>m.k===0).flatMap(m=>[m.a,m.b]).filter(x=>x!==null))].sort();a.deepEqual(inn,go)}});
+test("resultat låses när en senare match är spelad och kan annars tas bort",()=>{const t=mk("ko",4),R={w:0,l:[2,0],av:null};a.ok(C.setRes(t,"k0s0",R));a.ok(C.clearRes(t,"k0s0"));C.setRes(t,"k0s0",R);C.setRes(t,"k0s1",R);C.setRes(t,"k1s0",R);a.equal(C.clearRes(t,"k0s0"),false);a.ok(C.clearRes(t,"k1s0"));a.equal(C.status(t).win,null)});
+test("trasig fil avvisas",()=>{for(const x of[null,{},{id:"x"},Object.assign(mk("ko",4),{fmt:"<b>"})])a.equal(C.valid(x),false)});

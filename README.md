@@ -10,6 +10,8 @@ Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 - `js/sound.js` – ljudeffekter, skapas i stunden utan ljudfiler
 - `js/bot.js` – datormotståndaren (nivåer kalibreras med `node tests/kalibrera.js`)
 - `js/stats.js` – statistik, ranking, inbördes möten, inläsning av säkerhetskopia. Ingen DOM.
+- `js/cup.js` – turneringar: lottning, tabeller, slutspel. Ingen DOM. Sparas under `dart-cups`.
+- `js/cupview.js` – vyer för turneringar
 - `js/players.js` – vyer för spelare och statistik
 - `js/app.js` – vyer och knappar
 - `sw.js` – offline. **Höj `VERSION` vid varje publicering**, annars får användarna inte uppdateringen.
@@ -21,6 +23,6 @@ Test: `node --test tests/*.test.js`
 2. Spelarprofiler och statistik – klar (2.1.0)
 3. Spela mot datorn – klar (2.5.0)
 4. Språk (en, sv, de) – klar (2.8.0)
-5. Turnering
+5. Turnering – klar (2.9.0)
 6. TV-läge
 7. Finputsning för surfplatta, TV och liggande läge

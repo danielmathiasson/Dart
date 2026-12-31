@@ -1,7 +1,7 @@
 /* Offline-stöd. Höj VERSION vid varje publicering: då hämtas alla filer på nytt som en hel uppsättning.
    Matchhistoriken ligger i localStorage och berörs aldrig härifrån. */
-const VERSION="2.8.1",C="dart-app-"+VERSION,
- F=["./","index.html","js/i18n.js","js/board.js","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-condensed-latin-800-italic.woff2","js/engine.js","js/store.js","js/voice.js","js/sound.js","js/bot.js","js/stats.js","js/players.js","js/app.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
+const VERSION="2.9.0",C="dart-app-"+VERSION,
+ F=["./","index.html","js/i18n.js","js/board.js","fonts/barlow-condensed-latin-700-normal.woff2","fonts/barlow-condensed-latin-800-normal.woff2","fonts/barlow-condensed-latin-800-italic.woff2","js/engine.js","js/store.js","js/voice.js","js/sound.js","js/bot.js","js/stats.js","js/cup.js","js/players.js","js/cupview.js","js/app.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 /* Rör bara appens egna cachar: andra appar kan ligga på samma adress. */
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&(x==="dart-v1"||x.startsWith("dart-app-"))).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

@@ -4,12 +4,14 @@
    och det som inte går att läsa kopieras undan i stället för att skrivas över. */
 (function(root){
 "use strict";
-var KEY="dart-v1",BACKUP="dart-v1-backup",PKEY="dart-players",VER=2,MAXH=5000;
+var KEY="dart-v1",BACKUP="dart-v1-backup",PKEY="dart-players",CKEY="dart-cups",VER=2,MAXH=5000;
 function make(ls,E){
   function set(k,v){try{ls.setItem(k,v);return true}catch(e){return false}}
   return {
     /* spelarna (med bilder) ligger för sig, så att de inte skrivs om vid varje kast */
     loadPlayers:function(){try{var r=ls.getItem(PKEY),p=r?JSON.parse(r):null;return p&&Array.isArray(p.list)?p.list.filter(function(x){return x&&x.id&&x.n}):null}catch(e){return null}},
+    loadCups:function(){try{var r=ls.getItem(CKEY),p=r?JSON.parse(r):null;return p&&Array.isArray(p.list)?p.list:null}catch(e){return null}},
+    saveCups:function(l){return set(CKEY,JSON.stringify({ver:1,list:l}))},
     savePlayers:function(l){return set(PKEY,JSON.stringify({ver:1,list:l}))},
     load:function(){
       var raw=null,s=null;
