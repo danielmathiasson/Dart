@@ -24,17 +24,20 @@ function gLab(h){return h.type==="x01"?h.start+(h.dbl?" dubbel ut":""):h.type===
 function dt(t,y){return new Date(t).toLocaleDateString("sv-SE",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}
 function pct(s){return s.p?Math.round(s.w/s.p*100)+"%":"–"}
 function segs(a,cur,L){return '<div class="seg sg">'+L.map(function(f){return '<button data-a="'+a+'" data-v="'+f[0]+'" aria-pressed="'+(cur===f[0])+'">'+f[1]+'</button>'}).join("")+'</div>'}
-function matchCard(m){return '<div class="pc"><div class="n">🏆 '+esc(hName(m,m.win))+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+esc(m.names.map(function(_,i){return hName(m,i)}).join(" · "))+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+dt(m.t)+" "+new Date(m.t).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}
+function pLink(m,i,t){return ST.isBot(m,i)?esc(hName(m,i)):'<button class="pk" data-a="player" data-v="'+esc(ST.key(m,i))+'">'+(t||"")+esc(hName(m,i))+'</button>'}
+function matchCard(m){return '<div class="pc mc"><div class="n">🏆 '+pLink(m,m.win)+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+m.names.map(function(_,i){return pLink(m,i)}).join(" · ")+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+dt(m.t)+" "+new Date(m.t).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}
 function top2(back,t){return '<div class="bar"><button class="btn sec sm" data-a="'+back+'">‹ '+"Tillbaka"+'</button><b class="ell">'+esc(t)+'</b><span style="width:70px"></span></div>'}
 function statsView(){
  nav("stats");PK=VK=null;var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S=ST.compute(HIST,PLAYERS,SF),by=SORT==="avg"&&SF!=="alla"&&SF!=="x01"?"elo":SORT,R=ST.rank(S,by);
  var h=head("Statistik")+segs("sf",SF,[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]]);
- if(!L.length)h+='<div class="pc"><div class="st" style="grid-column:1/-1">Inga avslutade matcher än. Spela klart en match så dyker den upp här.</div></div>';
- else{
-  h+='<h2>Topplista</h2>'+segs("sort",by,[["elo","Ranking"],["wins","Vinster"]].concat(SF==="alla"||SF==="x01"?[["avg","Snitt"]]:[]));
-  var last={elo:["Poäng",function(s){return Math.round(s.elo)}],wins:["Vinst%",pct],avg:["Snitt",function(s){return dec(ST.avg(s))}]}[by];
-  h+=R.length?'<table class="sb"><tr><th></th><th>Spelare</th><th>Matcher</th><th>Vinster</th><th>'+last[0]+'</th></tr>'+R.map(function(s,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td class="nm"><button data-a="player" data-v="'+esc(s.k)+'">'+av(pById(s.k),s.n)+'<span>'+esc(s.n)+'</span></button></td><td>'+s.p+'</td><td>'+s.w+'</td><td><b>'+last[1](s)+'</b></td></tr>'}).join("")+'</table>':'<p class="sub">'+(by==="avg"?"Snitt räknas på matcher spelade från och med den här versionen.":"Rankingen börjar när två namngivna spelare har mötts.")+'</p>';
-  h+='<p class="sub note">'+(by==="elo"?"Alla börjar på 1000. En vinst ger fler poäng ju högre rankad motståndaren är.":by==="wins"?"Matcher med bara en spelare räknas inte som vinst.":"Snitt per tre pilar. Äldre matcher saknar pilstatistik.")+'</p>'}
+/* alla spelare finns alltid med: först de som har en placering, sedan övriga med streck */
+ var inR={};R.forEach(function(s){inR[s.k]=1});
+ var all=ST.compute(HIST,PLAYERS),rest=PLAYERS.map(function(p){return p.id}).concat(Object.keys(all)).filter(function(k,i,a){return !inR[k]&&a.indexOf(k)===i}).map(function(k){return S[k]||{k:k,n:pName(k,all[k]&&all[k].n),p:0,w:0,d:0,none:1}}).sort(function(a,b){return a.n.localeCompare(b.n,"sv")});
+ var last={elo:["Poäng",function(s){return Math.round(s.elo)}],wins:["Vinst%",pct],avg:["Snitt",function(s){return dec(ST.avg(s))}]}[by];
+ var row=function(s,i,r){return '<tr'+(r&&i===0?' class="top"':'')+'><td>'+(r?i+1:"–")+'</td><td class="nm"><button data-a="player" data-v="'+esc(s.k)+'" aria-label="Visa statistik för '+esc(s.n)+'">'+av(pById(s.k),s.n)+'<span>'+esc(s.n)+'</span></button></td><td>'+s.p+'</td><td>'+s.w+'</td><td><b>'+(r||by!=="elo"?last[1](s):"–")+'</b></td></tr>'};
+ h+='<h2>Topplista</h2>'+segs("sort",by,[["elo","Ranking"],["wins","Vinster"]].concat(SF==="alla"||SF==="x01"?[["avg","Snitt"]]:[]));
+ if(R.length||rest.length)h+='<table class="sb"><tr><th></th><th>Spelare</th><th>Matcher</th><th>Vinster</th><th>'+last[0]+'</th></tr>'+R.map(function(s,i){return row(s,i,true)}).join("")+rest.map(function(s,i){return row(s,i,false)}).join("")+'</table><p class="sub note">Tryck på en spelare för att se all statistik. '+(by==="elo"?"Alla börjar på 1000, och en vinst ger fler poäng ju högre rankad motståndaren är.":by==="wins"?"Matcher ensam eller mot datorn räknas inte här.":"Snitt per tre pilar. Äldre matcher saknar pilstatistik.")+'</p>';
+ else h+='<p class="sub">Inga spelare än. Spela en match med eget namn så dyker du upp här.</p>';
  if(L.length)h+='<h2>Historik</h2>'+L.slice().reverse().slice(0,50).map(matchCard).join("");
  app.innerHTML=h}
 function tile(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'}
