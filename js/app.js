@@ -38,7 +38,7 @@ function newGame(first,wins){
  G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});
  KP="";MULT=1;save();render()}
 /* Tar emot händelsen från spelmotorn och sköter allt som syns och hörs. */
-function after(ev){
+function after(ev,dart){
  if(ev.ev==="reject"){toast(ev.msg||"Den poängen går inte att få");return}
  MULT=1;if(ev.ev!=="dart")KP="";
  var nm=ev.i==null?"":G.names[ev.i];
@@ -48,7 +48,10 @@ function after(ev){
  else if(ev.ev==="set"){fx("leg",nm,"vinner setet "+ev.legs.join("–"));say(nm+" vinner setet")}
  else if(ev.ev==="bust"){toast("Bust! Poängen står kvar");say("Bust")}
  else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",String(ev.total),ev.total===180?"Maximum!":nm);say(ev.total?String(ev.total):"Ingen poäng")}
- else if(ev.ev==="next")toast("Nästa: "+G.names[G.cur])}
+ else if(ev.ev==="next")toast("Nästa: "+G.names[G.cur]);
+ /* enskild fullträff: visas om inte omgången, legget eller matchen redan firas */
+ var hit=dart&&(dart.n===20&&dart.m===3?"t20":dart.n===25&&dart.m===2?"bull":"");
+ if(hit&&(ev.ev==="dart"||ev.ev==="next"||(ev.ev==="score"&&ev.total<100))){fx(hit,hit==="t20"?"T20":"Bull!",hit==="t20"?"Trippel 20":"Mitt i prick");if(ev.ev!=="score")say(hit==="t20"?"Trippel 20":"Bulls eye")}}
 function record(){G.hid="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  HIST.push({id:G.hid,t:Date.now(),type:G.type,start:G.start,dbl:G.dbl,names:G.names.slice(),win:G.win,fmt:G.fmt,legs:G.legs.slice(),sets:G.sets.slice(),st:E.clone(G.st)})}
 function result(m){if(!m.fmt)return "";var a=m.fmt.sets>1?m.sets:m.fmt.legs>1?m.legs:null;return a?a.join("–"):""}
@@ -140,8 +143,10 @@ function fx(kind,big,small){
  clearFx();var d=document.createElement("div");d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
  var h="",n=kind==="win"?70:kind==="max"?44:0,C=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"];
  for(var i=0;i<n;i++)h+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+C[i%4]+';animation-delay:'+(Math.random()*.7).toFixed(2)+'s;animation-duration:'+(1.6+Math.random()*1.2).toFixed(2)+'s;--r:'+Math.round(Math.random()*900-450)+'deg;--x:'+Math.round(Math.random()*120-60)+'px"></i>';
+ if(kind==="bull")h+='<s></s><s></s><s></s>';
+ if(kind==="t20")for(i=0;i<14;i++)h+='<u style="--a:'+Math.round(i*360/14)+'deg;background:'+C[i%3]+'"></u>';
  if(big)h+='<div class="fxb"><b>'+esc(big)+'</b><span>'+esc(small||"")+'</span></div>';
- d.innerHTML=h;document.body.appendChild(d);fxT=setTimeout(clearFx,kind==="win"?3600:kind==="max"?2400:kind==="leg"?1900:1200)}
+ d.innerHTML=h;document.body.appendChild(d);fxT=setTimeout(clearFx,kind==="win"?3600:kind==="max"?2400:kind==="leg"?1900:kind==="hi"?1200:1050)}
 /* ---------- calculator ---------- */
 var CALC="";
 function calcRes(){var e=CALC.replace(/[+\-×]+$/,"");if(!/^\d+([+\-×]\d+)*$/.test(e))return null;
@@ -225,7 +230,7 @@ document.addEventListener("click",function(e){
  else if(a==="legs"){SETUP.legs=+v;save();setupView()}
  else if(a==="sets"){SETUP.sets=+v;save();setupView()}
  else if(a==="entry"){if(v==="total"&&G.tn.length){toast("Kasta klart omgången först, eller ångra pilarna")}else{SETUP.entry=v;KP="";MULT=1;save();render()}}
- else if(a==="dt"){after(v==="50"?E.throwDart(G,25,2):E.throwDart(G,+v,v==="25"?1:MULT))}
+ else if(a==="dt"){var dd=v==="50"?{n:25,m:2}:{n:+v,m:v==="25"?1:MULT};after(E.throwDart(G,dd.n,dd.m),dd)}
  else if(a==="outn"){ov.hidden=true;sendTotal(+KP,+v)}
  else if(a==="resume"){ov.hidden=true;render()}
  else if(a==="endask"){askEnd()}
@@ -252,7 +257,7 @@ document.addEventListener("click",function(e){
  else if(a==="cclose"){ov.hidden=true}
  else if(a==="cuse"){var r=calcRes();if(r!==null&&r>=0&&r<=180&&Math.floor(r)===r){KP=String(r);ov.hidden=true;render()}}
  else if(a==="mult"){MULT=+v;render()}
- else if(a==="ct"){after(E.cricketDart(G,+v,MULT))}
+ else if(a==="ct"){var cd={n:+v,m:MULT};after(E.cricketDart(G,cd.n,cd.m),cd)}
  else if(a==="endturn"){after(E.endTurn(G))}
  else if(a==="hit"){after(E.clockHit(G,true))}
  else if(a==="miss"){after(E.clockHit(G,false))}

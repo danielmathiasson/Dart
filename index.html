@@ -165,6 +165,14 @@ button:disabled{cursor:default}
 #ov{overflow:auto}
 #fx{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;display:grid;place-items:center}
 #fx.hi{place-items:start center;padding-top:calc(var(--safe-t) + 56px)}
+#fx.t20,#fx.bull{place-items:start center;padding-top:calc(var(--safe-t) + 66px)}
+#fx.t20>*,#fx.bull>*{grid-area:1/1;align-self:center}
+#fx.t20,#fx.bull{align-content:start}
+#fx.t20 .fxb,#fx.bull .fxb{animation-duration:1.05s;z-index:1}
+#fx.t20 .fxb{border-color:var(--green)}#fx.t20 .fxb b{color:var(--green)}
+#fx.bull .fxb{background:var(--red);border-color:var(--ink)}#fx.bull .fxb b,#fx.bull .fxb span{color:#fff}
+#fx s{width:120px;height:120px;border-radius:50%;border:9px solid var(--red);animation:wave .8s ease-out both}#fx s:nth-of-type(2){border-color:var(--green);animation-delay:.12s}#fx s:nth-of-type(3){border-color:var(--gold);animation-delay:.24s}
+#fx u{width:7px;height:26px;border-radius:4px;animation:ray .75s ease-out both}
 #fx.max{background:rgba(3,8,6,.6);animation:fxo 2.4s both}
 #fx i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:conf 2s linear both}
 .fxb{text-align:center;animation:pop 1.2s cubic-bezier(.2,1.4,.4,1) both;background:var(--card);border:2px solid var(--gold);border-radius:22px;padding:14px 30px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-width:86vw}
@@ -201,6 +209,8 @@ body.play{min-height:0}
 .play .toast{top:calc(var(--safe-t) + 6px);bottom:auto;pointer-events:none;width:max-content;max-width:92vw;text-align:center;padding:8px 16px}
 @media (max-height:720px){.pls.many~.qk{display:none}.pls.many .pc .big{font-size:24px}}
 @media (max-height:600px){.pls.mid~.qk{display:none}.play #app{gap:4px}.play .bar .btn.sm{padding:5px 12px}.play .mult button{padding:6px}.okr .btn{padding:9px}.pls.mid .pc .big{font-size:32px}.play #app>.kp,.play #app>.dp{gap:4px;grid-auto-rows:minmax(33px,1fr)}}
+@keyframes wave{0%{opacity:0;transform:scale(.4)}20%{opacity:1}100%{opacity:0;transform:scale(3)}}
+@keyframes ray{0%{opacity:0;transform:rotate(var(--a)) translateY(-40px) scaleY(.4)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-170px)}}
 @keyframes pop{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.06)}28%{transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.96)}}
 @keyframes fxo{0%{background:rgba(3,8,6,0)}12%,80%{background:rgba(3,8,6,.6)}100%{background:rgba(3,8,6,0)}}
 @keyframes conf{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
