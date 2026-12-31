@@ -6,7 +6,7 @@
 var N=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 /* sigma = spridning i mm, avg = ungefärligt snitt per tre pilar i 501 med dubbel ut (kalibrerat med simulering) */
 var LEVELS=[null,
- {n:"Nybörjaren",s:0,avg:28},{n:"Motionären",s:0,avg:40},{n:"Klubbspelaren",s:0,avg:54},{n:"Proffset",s:0,avg:72},{n:"Eliten",s:0,avg:95}];
+ {n:"Rookie",s:0,avg:28},{n:"Amateur",s:0,avg:40},{n:"Club player",s:0,avg:54},{n:"Pro",s:0,avg:72},{n:"Elite",s:0,avg:95}];
 /* snitt → spridning, uppmätt med tests/kalibrera.js */
 var CAL=/*CAL*/[[4.7,100],[6.9,80],[9.3,65],[12.1,54],[15.5,45],[18.5,38],[22.9,32],[28,27],[34.9,23],[40.6,20],[45.5,17.5],[53.7,15],[61.5,13],[70.3,11],[77.7,9.5],[86.9,8],[93.8,7]]/*END*/;
 function sigmaFor(avg){
@@ -57,6 +57,6 @@ function adapt(H){
  H.filter(function(h){return h.w!==null&&h.w!==undefined}).slice(-5).forEach(function(h){adj+=h.w?.04:-.04});
  return {avg:Math.max(18,Math.min(100,base*(1+adj))),known:w>0}}
 function make(level,avg){return {l:level,s:level==="a"?sigmaFor(avg):LEVELS[level].s,avg:Math.round(level==="a"?avg:LEVELS[level].avg)}}
-var api={LEVELS:LEVELS,sigmaFor:sigmaFor,point:point,hitAt:hitAt,aim:aim,aimX01:aimX01,toss:toss,apply:apply,adapt:adapt,make:make,name:function(l){return l==="a"?"Skuggan":LEVELS[l].n}};
+var api={LEVELS:LEVELS,sigmaFor:sigmaFor,point:point,hitAt:hitAt,aim:aim,aimX01:aimX01,toss:toss,apply:apply,adapt:adapt,make:make,name:function(l){var n=l==="a"?"Shadow":LEVELS[l].n;return root.T?root.T(n):n}};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DartBot=api;
 })(typeof self!=="undefined"?self:this,typeof require==="function"&&typeof module!=="undefined"?require("./engine.js"):self.Engine);

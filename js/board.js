@@ -40,12 +40,12 @@ function scene(h,darts){
 /* datorns kast i mm från mitten; radien räknas om så att pilen hamnar i rätt fält på den ritade tavlan */
 var MM=[0,6.35,15.9,99,107,162,170,205],DR=[0,8,18,52,58,86,92,111];
 function rad(r){for(var i=1;i<MM.length;i++)if(r<=MM[i])return DR[i-1]+(DR[i]-DR[i-1])*(r-MM[i-1])/(MM[i]-MM[i-1]);return 111}
-function throwsAt(P,flying){return wrap("-14 -14 228 228",face(null,true)+P.map(function(p,i){var r=Math.sqrt(p.x*p.x+p.y*p.y)||1,k=rad(r)/r;return put((100+p.x*k).toFixed(1),(100+p.y*k).toFixed(1),i,{s:.95,still:!(flying&&i===P.length-1)})}).join(""),"Tavla med "+P.length+" pilar")}
+function throwsAt(P,flying){return wrap("-14 -14 228 228",face(null,true)+P.map(function(p,i){var r=Math.sqrt(p.x*p.x+p.y*p.y)||1,k=rad(r)/r;return put((100+p.x*k).toFixed(1),(100+p.y*k).toFixed(1),i,{s:.95,still:!(flying&&i===P.length-1)})}).join(""),T("Board with {0} darts",P.length))}
 var S='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">',ICON={
  back:S+'<path d="M15 5l-7 7 7 7"/></svg>',undo:S+'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',x:S+'<path d="M6 6l12 12M18 6L6 18"/></svg>',
  del:S+'<path d="M8 5h12v14H8l-6-7z"/><path d="M11 9.5l5 5M16 9.5l-5 5"/></svg>',calc:S+'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>',
  cam:S+'<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',cup:S+'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 5 3.5 5M17 6h3c0 3-1.2 5-3.5 5M12 14v4M8.5 20h7"/></svg>',next:S+'<path d="M9 5l7 7-7 7"/></svg>'};
 /* cricketmarkeringar: 0–3 träffar */
-function mark(m){return m?'<svg class="mk" viewBox="0 0 24 24" aria-label="'+(m>2?"Stängd":m+" av 3")+'"><path d="M6.5 17.5l11-11'+(m>1?"M6.5 6.5l11 11":"")+'"/>'+(m>2?'<circle cx="12" cy="12" r="10"/>':"")+'</svg>':'<span class="mk0" aria-label="Ingen träff"></span>'}
+function mark(m){return m?'<svg class="mk" viewBox="0 0 24 24" aria-label="'+(m>2?T("Closed"):T("{0} of 3",m))+'"><path d="M6.5 17.5l11-11'+(m>1?"M6.5 6.5l11 11":"")+'"/>'+(m>2?'<circle cx="12" cy="12" r="10"/>':"")+'</svg>':'<span class="mk0" aria-label="'+T("No hits")+'"></span>'}
 root.DartBoard={face:face,dart:dart,put:put,scene:scene,throwsAt:throwsAt,ICON:ICON,mark:mark};
 })(self);

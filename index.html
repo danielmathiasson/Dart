@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,8 +11,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Dart – poängräknare</title>
-<meta name="claude:search" content="Poängräknare för dart. Välj spel (301, 501 eller 701 som räknas ner, Cricket eller Around the Clock), skriv in namn på spelarna och räkna poäng under matchen. Har ångra, utcheckningsförslag, snitt och revansch. Mörkt tema anpassat för mobil.">
+<title>Dart – scoreboard</title>
+<meta name="description" content="Darts scoreboard for 301, 501, 701, Cricket and Around the Clock. Checkouts, player stats, computer opponents. Works offline.">
+<meta name="claude:search" content="Darts scoreboard app in English, Swedish and German. Play 301, 501, 701, Cricket or Around the Clock with legs and sets, checkout suggestions, player profiles, statistics and computer opponents. Dark green, made for phones.">
 <link rel="preload" href="fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
@@ -212,6 +213,7 @@ button:disabled{cursor:default}
 .going{display:flex;align-items:center;gap:8px;margin-top:12px;background:var(--card2);border:2px solid var(--gold);border-radius:16px;padding:8px 8px 8px 14px}.going div{flex:1;min-width:0}.going b,.going span{display:block}.going b{color:var(--gold);font-size:14px}.going span{font-size:14px}.going .btn{flex:none}
 .gm button{font:800 20px/1 var(--cond);padding:13px 4px;min-width:0}.card>.sub{margin:8px 2px 4px;font-size:14px}
 .opt{display:flex;align-items:center;gap:10px;margin-top:6px}.opt>span{flex:0 0 78px;color:var(--mut);font-size:14.5px;font-weight:600}.opt .seg{flex:1;gap:5px;flex-wrap:nowrap;min-width:0}.opt .seg button{min-width:0;padding:6px 2px;font-size:16px;border-radius:10px;min-height:40px}
+.vl .opt>span{flex-basis:50px}.vl .opt .seg button{font-size:15px}
 .sum{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-weight:700;font-size:14.5px}
 .card .pl{align-items:center}.card .pl .av{width:40px;height:40px;font-size:15px}.card .pl input{padding:10px 12px}.card .chips{margin:4px -14px 0;padding:2px 14px}.chips .new{padding:4px 16px;min-height:44px;color:var(--green);border-style:dashed}
 .card .tg{background:none;padding:8px 0;margin:0}.card .tg+.tg{border-top:1px solid var(--line)}
@@ -304,12 +306,13 @@ body.play{min-height:0}
 </head>
 <body>
 <div id="app"></div>
-<nav id="nav" aria-label="Meny"></nav>
+<nav id="nav" aria-label="Menu"></nav>
 <div id="ov" hidden></div>
-<button id="splash" type="button" aria-label="Tryck för att börja">
+<button id="splash" type="button" aria-label="Tap to start">
 <svg class="bd" id="spb" viewBox="0 0 200 200" aria-hidden="true"></svg>
-<h1>DA<span>R</span>T</h1><p>Poängräknare · 301 · 501 · Cricket</p><span class="hint">Tryck för att börja</span>
+<h1>DA<span>R</span>T</h1><p>Scoreboard · 301 · 501 · Cricket</p><span class="hint">Tap to start</span>
 </button>
+<script src="js/i18n.js"></script>
 <script src="js/board.js"></script>
 <script>
 (function(){
@@ -317,7 +320,7 @@ body.play{min-height:0}
  while(H.length<3&&n++<400){var a=Math.random()*6.2832,r=Math.sqrt(Math.random())*70,x=100+r*Math.cos(a),y=100+r*Math.sin(a);if(H.every(function(q){return Math.hypot(q[0]-x,q[1]-y)>=42}))H.push([x,y])}
  if(Math.random()<.1||H.length<3)H=[[96.8,97.6],[103.2,98.4],[100.2,103.6]];
  s.innerHTML='<g class="bump k1"><g class="bump k2"><g class="bump k3">'+B.face()+'</g></g></g>'+H.map(function(p,i){return B.put(p[0].toFixed(1),p[1].toFixed(1),i,{dl:.45+i*.5,phi:Math.round(Math.random()*360),last:i===2})}).join("");
- var sp=document.getElementById("splash"),done=0;
+ var sp=document.getElementById("splash"),done=0;sp.querySelector("p").textContent=T("Scoreboard · 301 · 501 · Cricket");sp.querySelector(".hint").textContent=T("Tap to start");sp.setAttribute("aria-label",T("Tap to start"));document.title=T("Dart – scoreboard");
  sp.addEventListener("click",function(){if(done)return;done=1;sp.classList.add("out");var ap=document.getElementById("app");ap.classList.add("enter");setTimeout(function(){sp.remove()},650);setTimeout(function(){ap.classList.remove("enter")},1700)});sp.focus();
 })();
 </script>

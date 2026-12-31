@@ -3,7 +3,7 @@
 (function(root){
 "use strict";
 function low(n){return String(n==null?"":n).trim().toLowerCase()}
-function guest(n){return !low(n)||/^spelare \d+$/.test(low(n))}
+function guest(n){return !low(n)||/^(spelare|player|spieler) \d+$/.test(low(n))}
 function key(h,i){return h.pid&&h.pid[i]?h.pid[i]:"n:"+low(h.names[i])}
 function isBot(h,i){return !!(h.pid&&h.pid[i]&&/^bot:/.test(h.pid[i]))}
 function hasBot(h){return h.names.some(function(_,i){return isBot(h,i)})}

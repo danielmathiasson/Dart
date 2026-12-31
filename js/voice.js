@@ -27,7 +27,20 @@ var L={
   left:function(nm,n){return [[nm+", you require "+n+".",1,1]]},
   leg:function(nm){return [["Game shot!",.85,1.25],["And the leg, "+nm+"!",.95,1.15]]},
   set:function(nm){return [["Game shot!",.85,1.25],["And the set, "+nm+"!",.95,1.15]]},
-  win:function(nm){return [["Game shot!",.8,1.25],["And the match!",.8,1.25],[nm+"!",.75,1.35]]}}};
+  win:function(nm){return [["Game shot!",.8,1.25],["And the match!",.8,1.25],[nm+"!",.75,1.35]]}},
+ de:{lang:"de-DE",want:/^de/i,male:/markus|martin|viktor|yannick|conrad|stefan|\bmale\b/i,
+  test:function(){return [["Hundertachtzig! Was für eine Aufnahme!",1,1.3]]},
+  t20:[[["Triple zwanzig!",1,1.2]],[["Zack! Mitten ins Triple!",1,1.2]],[["Der sitzt! Triple zwanzig!",1,1.2]]],
+  t20x2:[[["Zwei von zwei! Noch einer für hundertachtzig!",1,1.3]],[["Noch einer! Jetzt wird es spannend!",1,1.3]]],
+  bull:[[["Bullseye!",1,1.3]],[["Mitten ins Schwarze!",1,1.25]],[["Wahnsinn! Genau ins Bull!",1,1.25]]],
+  max:function(){return [["Hundertachtzig! Hundertachtzig! Was für eine Aufnahme!",1,1.3]]},
+  hi:[function(n){return [[n+"! Starke Aufnahme!",1,1.2]]},function(n){return [["Großartig! "+n+"!",1,1.2]]},function(n){return [[n+"!",1,1.25]]}],
+  score:function(n){return [[n+".",1,1]]},zero:[[["Keine Punkte.",1,.85]],[["Oh je. Null.",1,.85]]],
+  bust:[[["Überworfen!",1,.85]],[["Zu viel! Überworfen.",1,.9]]],
+  left:function(nm,n){return [[nm+", "+n+" Rest.",1,1]]},
+  leg:function(nm){return [["Ja! Der sitzt! "+nm+" holt das Leg!",1,1.2]]},
+  set:function(nm){return [["Ja! "+nm+" holt den ganzen Satz!",1,1.2]]},
+  win:function(nm){return [["Jaaa! Das war's! "+nm+" gewinnt das Spiel!",1,1.3]]}}};
 var OK="speechSynthesis"in root&&"SpeechSynthesisUtterance"in root,last={};
 function voices(){try{return root.speechSynthesis.getVoices()||[]}catch(e){return []}}
 function pick(l){
@@ -36,17 +49,17 @@ function pick(l){
  return {v:m||same[0]||V[0]||null,male:!!m}}
 /* slumpa bland replikerna men aldrig samma två gånger i rad */
 function line(lang,key,a,b){
- var x=(L[lang]||L.sv)[key];
+ var x=(L[lang]||L.en)[key];
  if(Array.isArray(x)){var i=Math.floor(Math.random()*x.length);if(x.length>1&&i===last[key])i=(i+1)%x.length;last[key]=i;x=x[i]}
  return typeof x==="function"?x(a,b):x}
 /* Replikens delar läses i ett svep: varje paus får rösten att tappa fart. Tonhöjden avgör hur het den låter. */
 function say(lang,parts){
- if(!OK||!parts||!parts.length)return;var l=L[lang]||L.sv,s=root.speechSynthesis,c=pick(l),run=[];
+ if(!OK||!parts||!parts.length)return;var l=L[lang]||L.en,s=root.speechSynthesis,c=pick(l),run=[];
  parts.forEach(function(p){var hot=p[2]>1.05,r=run[run.length-1];if(r&&r.hot===hot)r.t+=" "+p[0];else run.push({t:p[0],hot:hot})});
  try{if(s.speaking||s.pending)s.cancel();
   run.forEach(function(r){var u=new root.SpeechSynthesisUtterance(r.t);u.lang=l.lang;if(c.v){u.voice=c.v;u.lang=c.v.lang}
    u.rate=(r.hot?1.04:.98)+Math.random()*.04;u.pitch=(c.male?(r.hot?1.3:1.02):(r.hot?1:.8))+Math.random()*.08;u.volume=1;s.speak(u)})}catch(e){}}
 if(OK)voices(); /* vissa webbläsare laddar rösterna först när man frågar */
-var api={ok:OK,line:line,say:say,hasMale:function(lang){return pick(L[lang]||L.sv).male},loaded:function(){return voices().length>0},LINES:L};
+var api={ok:OK,line:line,say:say,hasMale:function(lang){return pick(L[lang]||L.en).male},loaded:function(){return voices().length>0},LINES:L};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DartVoice=api;
 })(typeof self!=="undefined"?self:this);
