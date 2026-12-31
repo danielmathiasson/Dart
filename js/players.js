@@ -1,5 +1,5 @@
 /* Dart – vyer för spelare och statistik. Använder hjälpfunktioner och tillstånd från app.js. */
-var ST=window.DartStats,PLAYERS=[],SORT="elo",PK=null,VK=null,GM="a",GI=-1,PHOTOFOR=null;
+var ST=window.DartStats,PLAYERS=[],SORT="elo",PK=null,VK=null,GM="a",GI=-1,EK=null;
 function loadPlayers(){var p=STORE.loadPlayers();PLAYERS=p||ST.fromHistory(HIST);if(!p&&PLAYERS.length){savePlayers();save()}}
 function savePlayers(){if(!STORE.savePlayers(PLAYERS))toast("Det finns inte plats att spara mer")}
 function pById(id){return PLAYERS.filter(function(p){return p.id===id})[0]||null}
@@ -25,24 +25,21 @@ function segs(a,cur,L){return '<div class="seg sg">'+L.map(function(f){return '<
 function matchCard(m){return '<div class="pc"><div class="n">🏆 '+esc(hName(m,m.win))+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+esc(m.names.map(function(_,i){return hName(m,i)}).join(" · "))+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+dt(m.t)+" "+new Date(m.t).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}
 function top2(back,t){return '<div class="bar"><button class="btn sec sm" data-a="'+back+'">‹ '+(back==="statsback"?"Meny":"Tillbaka")+'</button><b class="ell">'+esc(t)+'</b><span style="width:70px"></span></div>'}
 function statsView(){
- PK=VK=null;var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S=ST.compute(HIST,PLAYERS,SF),by=SORT==="avg"&&SF!=="alla"&&SF!=="x01"?"elo":SORT,R=ST.rank(S,by),seen={};
+ PK=VK=null;var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S=ST.compute(HIST,PLAYERS,SF),by=SORT==="avg"&&SF!=="alla"&&SF!=="x01"?"elo":SORT,R=ST.rank(S,by);
  var h=top2("statsback","Statistik")+segs("sf",SF,[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]]);
  if(!L.length)h+='<div class="pc"><div class="st" style="grid-column:1/-1">Inga avslutade matcher än. Spela klart en match så dyker den upp här.</div></div>';
  else{
   h+='<h2>Topplista</h2>'+segs("sort",by,[["elo","Ranking"],["wins","Vinster"]].concat(SF==="alla"||SF==="x01"?[["avg","Snitt"]]:[]));
   var last={elo:["Poäng",function(s){return Math.round(s.elo)}],wins:["Vinst%",pct],avg:["Snitt",function(s){return dec(ST.avg(s))}]}[by];
-  h+=R.length?'<table class="sb"><tr><th></th><th>Spelare</th><th>Matcher</th><th>Vinster</th><th>'+last[0]+'</th></tr>'+R.map(function(s,i){seen[s.k]=1;return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td class="nm"><button data-a="player" data-v="'+esc(s.k)+'">'+av(pById(s.k),s.n)+'<span>'+esc(s.n)+'</span></button></td><td>'+s.p+'</td><td>'+s.w+'</td><td><b>'+last[1](s)+'</b></td></tr>'}).join("")+'</table>':'<p class="sub">'+(by==="avg"?"Snitt räknas på matcher spelade från och med den här versionen.":"Rankingen börjar när två namngivna spelare har mötts.")+'</p>';
+  h+=R.length?'<table class="sb"><tr><th></th><th>Spelare</th><th>Matcher</th><th>Vinster</th><th>'+last[0]+'</th></tr>'+R.map(function(s,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td class="nm"><button data-a="player" data-v="'+esc(s.k)+'">'+av(pById(s.k),s.n)+'<span>'+esc(s.n)+'</span></button></td><td>'+s.p+'</td><td>'+s.w+'</td><td><b>'+last[1](s)+'</b></td></tr>'}).join("")+'</table>':'<p class="sub">'+(by==="avg"?"Snitt räknas på matcher spelade från och med den här versionen.":"Rankingen börjar när två namngivna spelare har mötts.")+'</p>';
   h+='<p class="sub note">'+(by==="elo"?"Alla börjar på 1000. En vinst ger fler poäng ju högre rankad motståndaren är.":by==="wins"?"Matcher med bara en spelare räknas inte som vinst.":"Snitt per tre pilar. Äldre matcher saknar pilstatistik.")+'</p>'}
- var rest=PLAYERS.filter(function(p){return !seen[p.id]});
- if(rest.length)h+='<h2>Övriga spelare</h2><div class="chips">'+rest.map(function(p){return '<button data-a="player" data-v="'+esc(p.id)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>';
- h+='<div style="height:10px"></div><button class="btn sec" data-a="newplayer">+ Ny spelare</button>';
  if(L.length)h+='<h2>Historik</h2>'+L.slice().reverse().slice(0,50).map(matchCard).join("");
  app.innerHTML=h}
 function tile(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'}
 function playerView(){
  VK=null;var p=pById(PK),S=ST.compute(HIST,PLAYERS),s=S[PK];if(!p&&!s)return statsView();
  var n=p?p.n:s.n,h=top2("tostats","Spelare");
- h+='<div class="ph1">'+(p?'<button data-a="photo1" aria-label="Byt profilbild">'+av(p,n,"xl")+'<i>'+(p.img?"Byt bild":"Lägg till bild")+'</i></button>':av(null,n,"xl"))+'<div><strong>'+esc(n)+'</strong>'+(s&&s.p?'<span>Ranking '+Math.round(s.elo)+'</span>':"")+(p?'<button class="btn sec sm" data-a="rename">Byt namn</button>':'<button class="btn sec sm" data-a="keep">Spara som spelare</button>')+'</div></div>';
+ h+='<div class="ph1">'+av(p,n,"xl")+'<div><strong>'+esc(n)+'</strong>'+(s&&s.p?'<span>Ranking '+Math.round(s.elo)+'</span>':"")+'</div></div>';
  if(!s)h+='<p class="sub">Inga avslutade matcher än.</p>';
  else{
   h+='<div class="tiles">'+tile(s.p,"Matcher")+tile(pct(s),"Vinst")+tile(dec(ST.avg(s)),"Snitt")+tile(s.co||"–","Högsta utgång")+tile(s.n180,"180")+tile(s.n140,"140+")+tile(s.n100,"100+")+tile(s.w,"Vinster")+tile(s.maxrun,"Vinster i rad")+'</div>';
@@ -52,7 +49,6 @@ function playerView(){
   var O=ST.opponents(HIST,PK);
   if(O.length)h+='<h2>Inbördes möten</h2>'+O.map(function(o){var nm=S[o.k].n;return '<button class="vsr" data-a="vs" data-v="'+esc(o.k)+'">'+av(pById(o.k),nm)+'<span class="ell">'+esc(nm)+'</span><b>'+o.r.w.join("–")+'</b><i class="'+(o.r.w[0]>o.r.w[1]?"up":o.r.w[0]<o.r.w[1]?"dn2":"")+'">'+(o.r.w[0]>o.r.w[1]?"Leder":o.r.w[0]<o.r.w[1]?"Ligger under":"Lika")+'</i></button>'}).join("");
   h+='<h2>Senaste matcher</h2>'+HIST.filter(function(m){return m.names.some(function(_,i){return ST.key(m,i)===PK})}).slice(-10).reverse().map(matchCard).join("")}
- if(p)h+='<div style="height:14px"></div><button class="btn sec" data-a="delplayer" style="color:var(--red)">Ta bort spelaren</button>';
  app.innerHTML=h}
 /* Graf: punkter = matcher, linje = rullande snitt över fem matcher (eller rakt genom punkterna när de är få). */
 function graph(s){
@@ -78,15 +74,23 @@ function vsView(){
  if(a!==null||b!==null)h+=row("Snitt",dec(a),dec(b),a||0,b||0)+row("Högsta utgång",q[0].co||"–",q[1].co||"–",q[0].co,q[1].co)+row("180",q[0].n180,q[1].n180,q[0].n180,q[1].n180)+row("140+",q[0].n140,q[1].n140,q[0].n140,q[1].n140)+row("100+",q[0].n100,q[1].n100,q[0].n100,q[1].n100);
  h+=row("Ranking",Math.round(A.elo),Math.round(B.elo),Math.round(A.elo),Math.round(B.elo))+'</table><p class="sub note">Allt utom rankingen gäller bara matcherna mot varandra.</p><h2>Möten</h2>'+r.m.slice(0,20).map(matchCard).join("");
  app.innerHTML=h}
-/* ---------- redigering ---------- */
+/* ---------- hantera spelare: egen sida, skild från statistiken ---------- */
+function adminView(){
+ EK=null;var S=ST.compute(HIST,PLAYERS),h=top2("statsback","Spelare")+'<button class="btn sec" data-a="newplayer" style="color:var(--green)">+ Ny spelare</button><div style="height:12px"></div>';
+ if(!PLAYERS.length)h+='<p class="sub">Inga sparade spelare än. Alla som spelar med eget namn sparas också automatiskt.</p>';
+ h+=PLAYERS.slice().sort(function(a,b){return ST.low(a.n).localeCompare(ST.low(b.n),"sv")}).map(function(p){var c=(S[p.id]||{}).all||0;return '<button class="vsr" data-a="edit" data-v="'+esc(p.id)+'">'+av(p,p.n,"md")+'<span class="ell">'+esc(p.n)+'<small>'+(c?c+(c===1?" match":" matcher"):"Inga matcher än")+'</small></span><i>Ändra ›</i></button>'}).join("");
+ app.innerHTML=h}
+function editView(){
+ var p=pById(EK);if(!p)return adminView();
+ app.innerHTML=top2("admin","Ändra spelare")+'<div class="ed">'+av(p,p.n,"xl")+'<strong>'+esc(p.n)+'</strong></div><div class="stack"><button class="btn sec" data-a="rename">Byt namn</button><button class="btn sec" data-a="photo1">'+(p.img?"Byt bild":"Lägg till bild")+'</button>'+(p.img?'<button class="btn sec" data-a="nophoto">Ta bort bilden</button>':"")+'<button class="btn sec" data-a="delplayer" style="color:var(--red)">Ta bort spelaren</button></div>'}
 function nameBox(t,v,act){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">'+t+'</div><div class="pl"><input id="pn" maxlength="20" value="'+esc(v)+'" placeholder="Namn" aria-label="Namn"></div><button class="btn" data-a="'+act+'">Spara</button><button class="btn sec" data-a="cclose">Avbryt</button></div>';document.getElementById("pn").focus()}
 function saveName(isNew){
- var n=document.getElementById("pn").value.trim(),p=isNew?null:pById(PK),e=ST.byName(PLAYERS,n);
+ var n=document.getElementById("pn").value.trim(),p=isNew?null:pById(EK),e=ST.byName(PLAYERS,n);
  if(ST.guest(n)){toast(n?"Välj ett eget namn":"Skriv ett namn");return}
  if(e&&e!==p){toast("Det finns redan en spelare som heter "+e.n);return}
- if(isNew){p=ST.ensure(PLAYERS,HIST,n);PK=p.id}
+ if(isNew){p=ST.ensure(PLAYERS,HIST,n);EK=p.id}
  else{ST.link(HIST,p);var old=ST.low(p.n);p.n=n;SETUP.names=SETUP.names.map(function(x){return ST.low(x)===old?n:x});if(G)G.names=G.names.map(function(x,i){return G.pid&&G.pid[i]===p.id?n:x});ST.link(HIST,p)}
- savePlayers();save();ov.hidden=true;playerView();if(isNew)scrollTo(0,0)}
+ savePlayers();save();ov.hidden=true;editView();scrollTo(0,0)}
 function cropPhoto(file,done){
  var u=URL.createObjectURL(file),im=new Image();
  im.onload=function(){var k=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement("canvas");c.width=c.height=192;c.getContext("2d").drawImage(im,(im.naturalWidth-k)/2,(im.naturalHeight-k)/2,k,k,0,0,192,192);URL.revokeObjectURL(u);done(c.toDataURL("image/jpeg",.82))};
@@ -104,12 +108,12 @@ function importFile(file){
 var PACT={
  chip:function(v){chip(v)},sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
  vs:function(v){VK=v;vsView();scrollTo(0,0)},gm:function(v){GM=v;GI=-1;playerView()},gp:function(v){GI=+v;document.getElementById("gr").innerHTML=graph(ST.compute(HIST,PLAYERS)[PK])},
- newplayer:function(){nameBox("Ny spelare","","addplayer")},addplayer:function(){saveName(true)},rename:function(){nameBox("Byt namn",pById(PK).n,"savename")},savename:function(){saveName(false)},
- keep:function(){var s=ST.compute(HIST,PLAYERS)[PK],p=ST.ensure(PLAYERS,HIST,s.n);if(!p){toast("Byt namn på spelaren före matchen för att spara den");return}PK=p.id;savePlayers();save();playerView()},
- photo1:function(){PHOTOFOR=PK;document.getElementById("af").click()},
- delplayer:function(){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">Ta bort '+esc(pById(PK).n)+'?</div><p>Profilen och bilden tas bort. Matcherna finns kvar i historiken.</p><button class="btn dng" data-a="delyes">Ja, ta bort</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'},
- delyes:function(){var p=pById(PK);ST.unlink(HIST,p);PLAYERS=PLAYERS.filter(function(x){return x!==p});if(G&&G.pid)G.pid=G.pid.map(function(x){return x===p.id?null:x});ov.hidden=true;savePlayers();save();statsView();scrollTo(0,0)},
+ newplayer:function(){nameBox("Ny spelare","","addplayer")},addplayer:function(){saveName(true)},rename:function(){nameBox("Byt namn",pById(EK).n,"savename")},savename:function(){saveName(false)},
+ admin:function(){adminView();scrollTo(0,0)},edit:function(v){EK=v;editView();scrollTo(0,0)},nophoto:function(){delete pById(EK).img;savePlayers();editView()},
+ photo1:function(){document.getElementById("af").click()},
+ delplayer:function(){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">Ta bort '+esc(pById(EK).n)+'?</div><p>Profilen och bilden tas bort. Matcherna finns kvar i historiken.</p><button class="btn dng" data-a="delyes">Ja, ta bort</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'},
+ delyes:function(){var p=pById(EK);ST.unlink(HIST,p);PLAYERS=PLAYERS.filter(function(x){return x!==p});if(G&&G.pid)G.pid=G.pid.map(function(x){return x===p.id?null:x});ov.hidden=true;savePlayers();save();adminView();scrollTo(0,0)},
  "export":exportFile,"import":function(){document.getElementById("bf").click()}};
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b&&PACT.hasOwnProperty(b.dataset.a))PACT[b.dataset.a](b.dataset.v)});
-document.getElementById("af").addEventListener("change",function(e){var f=e.target.files[0],p=pById(PHOTOFOR);e.target.value="";if(f&&p)cropPhoto(f,function(u){if(!u){toast("Bilden går inte att läsa");return}p.img=u;savePlayers();playerView()})});
+document.getElementById("af").addEventListener("change",function(e){var f=e.target.files[0],p=pById(EK);e.target.value="";if(f&&p)cropPhoto(f,function(u){if(!u){toast("Bilden går inte att läsa");return}p.img=u;savePlayers();editView()})});
 document.getElementById("bf").addEventListener("change",function(e){var f=e.target.files[0];e.target.value="";if(f)importFile(f)});
