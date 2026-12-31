@@ -165,21 +165,45 @@ button:disabled{cursor:default}
 #ov{overflow:auto}
 #fx{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;display:grid;place-items:center}
 #fx.hi{place-items:start center;padding-top:calc(var(--safe-t) + 56px)}
-.scn{position:absolute;left:50%;top:calc(var(--safe-t) + 4px);width:min(100vw,560px);height:300px;transform:translateX(-50%);animation:scn 1.9s both}
+.scn{position:absolute;left:50%;top:calc(var(--safe-t) + 4px);width:min(100vw,560px);height:300px;transform:translateX(-50%);animation:scn var(--ms) both}
 .scn>*{position:absolute}
-.scn .rays{left:50%;top:128px;width:760px;height:760px;margin:-380px;border-radius:50%;background:repeating-conic-gradient(rgba(245,184,61,.5) 0 9deg,rgba(14,21,18,0) 9deg 18deg);-webkit-mask:radial-gradient(#000 25%,transparent 62%);mask:radial-gradient(#000 25%,transparent 62%);animation:spin 1.9s linear both}
+.scn .rays{left:50%;top:128px;width:760px;height:760px;margin:-380px;border-radius:50%;background:repeating-conic-gradient(rgba(245,184,61,.5) 0 9deg,rgba(14,21,18,0) 9deg 18deg);-webkit-mask:radial-gradient(#000 25%,transparent 62%);mask:radial-gradient(#000 25%,transparent 62%);animation:spin var(--ms) linear both}
 #fx.bull .rays{background:repeating-conic-gradient(rgba(229,72,77,.62) 0 9deg,rgba(14,21,18,0) 9deg 18deg)}
-.scn .brd{left:50%;top:8px;width:240px;height:240px;margin-left:-120px;border-radius:50%;overflow:hidden;border:6px solid var(--gold);background:#0b0f0d;box-shadow:0 12px 40px rgba(0,0,0,.7);animation:brd .5s cubic-bezier(.2,.8,.3,1) both,slam .45s .3s both}
+.scn .brd{left:50%;top:8px;width:240px;height:240px;margin-left:-120px;border-radius:50%;overflow:hidden;border:6px solid var(--gold);background:#0b0f0d;box-shadow:0 12px 40px rgba(0,0,0,.7);animation:brd .5s cubic-bezier(.2,.8,.3,1) both,slam .45s calc(.3s + var(--hit)) both}
 .scn .brd svg{display:block;width:100%;height:100%}
-.scn .hot{animation:hot .22s .32s 5 alternate both}
-.scn .drt{animation:drt .32s cubic-bezier(.5,0,.9,.6) both}
-.scn .imp{animation:imp .5s .31s ease-out both}
-.scn .shk{left:50%;top:128px;width:250px;height:250px;margin:-125px;border-radius:50%;border:12px solid #fff;animation:shk .55s .3s ease-out both}
-.scn u{left:50%;top:128px;width:9px;height:24px;margin:-12px -4px;border-radius:4px;animation:ray2 .8s .3s ease-out both}
-.scn .ttl{left:0;right:0;top:196px;text-align:center;animation:ttl .5s .34s cubic-bezier(.2,1.7,.4,1) both}
-.scn .ttl b{display:inline-block;font:900 min(14.6vw,72px)/.95 var(--cond);font-style:italic;text-transform:uppercase;letter-spacing:-1px;white-space:nowrap;color:var(--gold);-webkit-text-stroke:10px #0E1512;paint-order:stroke fill;stroke-linejoin:round;animation:beat .32s .85s 2 alternate both}
+.scn .hot{animation:hot .22s calc(.32s + var(--hit)) 5 alternate both}
+.scn .drt{animation:drt .32s var(--dl) cubic-bezier(.5,0,.9,.6) both}
+.scn .imp{animation:imp .5s calc(.31s + var(--dl)) ease-out both}
+.scn .shk{left:50%;top:128px;width:250px;height:250px;margin:-125px;border-radius:50%;border:12px solid #fff;animation:shk .55s calc(.3s + var(--hit)) ease-out both}
+.scn u{left:50%;top:128px;width:9px;height:24px;margin:-12px -4px;border-radius:4px;animation:ray2 .8s calc(.3s + var(--hit)) ease-out both}
+.scn .ttl{left:0;right:0;top:196px;text-align:center;animation:ttl .5s calc(.34s + var(--hit)) cubic-bezier(.2,1.7,.4,1) both}
+.scn .ttl b{display:inline-block;font:900 min(14.6vw,72px)/.95 var(--cond);font-style:italic;text-transform:uppercase;letter-spacing:-1px;white-space:nowrap;color:var(--gold);-webkit-text-stroke:10px #0E1512;paint-order:stroke fill;stroke-linejoin:round;animation:beat .32s calc(.85s + var(--hit)) 2 alternate both}
 #fx.bull .ttl b{color:#fff;-webkit-text-stroke-color:#b3242a}
 .scn .ttl span{display:table;margin:2px auto 0;background:var(--green);color:#04170D;font:800 21px/1 var(--cond);padding:7px 16px;border-radius:99px;transform:rotate(-3deg)}
+#fx.max .ttl b,#fx.leg .ttl b{font-size:min(30vw,130px);-webkit-text-stroke-width:14px}#fx.max .ttl,#fx.leg .ttl{top:168px}
+#fx.leg .rays{background:repeating-conic-gradient(rgba(47,179,107,.6) 0 9deg,rgba(14,21,18,0) 9deg 18deg)}
+#fx.win{border:0;padding:0;width:100%;color:var(--ink);pointer-events:auto;cursor:pointer;background:radial-gradient(120% 80% at 50% 38%,#1F4A38 0%,#0E1512 60%,#070C0A 100%);animation:bgin .2s both}
+#fx.win .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .5s calc(.3s + var(--hit)) both}
+#fx.win .scn{top:max(calc(var(--safe-t) + 10px),calc(50vh - 290px));height:560px;animation:none}
+#fx.win .rays{width:1300px;height:1300px;margin:-650px;top:158px;animation:spin2 6s linear both}
+#fx.win .brd{width:300px;height:300px;margin-left:-150px;animation:brd .5s cubic-bezier(.2,.8,.3,1) both,slam .45s calc(.3s + var(--hit)) both,back .5s calc(1.05s + var(--hit)) forwards}
+#fx.win .shk,#fx.win u{top:158px}
+#fx.win .cup{left:50%;top:22px;width:230px;margin-left:-115px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.65));animation:cup .75s calc(1.05s + var(--hit)) cubic-bezier(.2,1.6,.4,1) both,sway 1.1s calc(1.9s + var(--hit)) ease-in-out infinite alternate}
+#fx.win .cup svg{display:block;width:100%}
+#fx.win .ttl{top:290px;animation-delay:calc(1.25s + var(--hit))}
+#fx.win .ttl b{animation:beat .3s calc(1.75s + var(--hit)) 6 alternate both}
+#fx.win .ttl strong{display:block;font:900 italic min(15vw,66px)/1 var(--cond);text-transform:uppercase;color:#fff;-webkit-text-stroke:10px #0E1512;paint-order:stroke fill;stroke-linejoin:round;margin-top:2px}
+#fx.win .ttl span{font-size:32px;padding:9px 24px;margin-top:10px}
+#fx.win em{position:absolute;bottom:-20px;width:11px;height:18px;border-radius:2px;animation:gun 2.3s cubic-bezier(.12,.75,.4,1) both}
+#fx.win .tap{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 16px);text-align:center;font-size:13.5px;color:var(--mut);animation:bgin .4s 2.4s both}
+.vs{width:100%;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:11px;font:16px var(--body);margin-top:8px}
+@keyframes bgin{from{opacity:0}to{opacity:1}}
+@keyframes flash{0%{opacity:0}12%{opacity:.5}100%{opacity:0}}
+@keyframes back{to{opacity:.22;transform:scale(1.25)}}
+@keyframes cup{from{opacity:0;transform:translateY(120px) scale(.2) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg) scale(1.04)}}
+@keyframes spin2{from{transform:rotate(0)}to{transform:rotate(150deg)}}
+@keyframes gun{0%{opacity:0;transform:none}4%{opacity:1}55%{opacity:1;transform:translate(var(--x),var(--y)) rotate(calc(var(--r)*.6))}100%{opacity:0;transform:translate(calc(var(--x)*1.25),calc(var(--y) + 330px)) rotate(var(--r))}}
 @keyframes scn{0%,84%{opacity:1}100%{opacity:0}}
 @keyframes spin{from{transform:rotate(0) scale(.5);opacity:0}15%{opacity:1}to{transform:rotate(70deg) scale(1.05);opacity:1}}
 @keyframes brd{from{transform:scale(.3) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
@@ -191,13 +215,10 @@ button:disabled{cursor:default}
 @keyframes ray2{0%{opacity:0;transform:rotate(var(--a)) translateY(-90px) scaleY(.4)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1*var(--d) - 60px))}}
 @keyframes ttl{from{opacity:0;transform:scale(2.6) rotate(-14deg)}to{opacity:1;transform:rotate(-5deg)}}
 @keyframes beat{to{transform:scale(1.09)}}
-#fx.max{background:rgba(3,8,6,.6);animation:fxo 2.4s both}
 #fx i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:conf 2s linear both}
 .fxb{text-align:center;animation:pop 1.2s cubic-bezier(.2,1.4,.4,1) both;background:var(--card);border:2px solid var(--gold);border-radius:22px;padding:14px 30px;box-shadow:0 14px 40px rgba(0,0,0,.55);max-width:86vw}
 .fxb b{display:block;font:800 64px/1 var(--cond);color:var(--gold);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
 .fxb span{font-weight:700;font-size:16px}
-#fx.leg .fxb{animation-duration:1.9s}#fx.leg .fxb b{font-size:40px;white-space:nowrap}
-#fx.max .fxb{animation-duration:2.4s;background:none;border:0;box-shadow:none}#fx.max .fxb b{font-size:min(42vw,220px)}#fx.max .fxb span{font:800 30px/1 var(--cond);color:var(--ink)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* spelvyn fyller exakt skärmens höjd; knapparna tar det utrymme som blir över */
 body.play{min-height:0}
@@ -228,9 +249,8 @@ body.play{min-height:0}
 @media (max-height:720px){.pls.many~.qk{display:none}.pls.many .pc .big{font-size:24px}}
 @media (max-height:600px){.pls.mid~.qk{display:none}.play #app{gap:4px}.play .bar .btn.sm{padding:5px 12px}.play .mult button{padding:6px}.okr .btn{padding:9px}.pls.mid .pc .big{font-size:32px}.play #app>.kp,.play #app>.dp{gap:4px;grid-auto-rows:minmax(33px,1fr)}}
 @keyframes pop{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.06)}28%{transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.96)}}
-@keyframes fxo{0%{background:rgba(3,8,6,0)}12%,80%{background:rgba(3,8,6,.6)}100%{background:rgba(3,8,6,0)}}
 @keyframes conf{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){#fx u,#fx i,#fx em,#fx .shk,#fx .imp{display:none}#fx.win .brd{opacity:.22}*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -288,6 +308,7 @@ body.play{min-height:0}
 <script src="js/engine.js"></script>
 <script src="js/store.js"></script>
 <script src="js/voice.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/app.js"></script>
 <script>if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
 </body>
