@@ -2,6 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Räkna ner från startpoängen till exakt noll."},
  {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
  {id:"clock",name:"Clock",desc:"Around the Clock: träffa 1 till 20 i ordning och sist Bull."}];
+var APPVER="2.6.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -19,16 +20,19 @@ var NAV=[["home","Spela",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12"
  ["admin","Spelare",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>'],
  ["stats","Statistik",'<path d="M5 20v-6M12 20V5M19 20v-9" stroke-width="3"/>'],
  ["settings","Inställningar",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
-function nav(t){document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+n[1]+'</span></button>'}).join("")}
+var VW="";
+/* mjuk övergång när man byter sida, men inte när samma sida ritas om */
+function enter(k){if(VW===k)return;VW=k;app.classList.remove("vw");void app.offsetWidth;app.classList.add("vw")}
+function nav(t){enter(t);document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+n[1]+'</span></button>'}).join("")}
 function head(t){return '<h1 class="pt">'+t+'</h1>'}
 function setupView(){
- var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1></div>';
+ PREV=[]; var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1></div>';
  if(G&&!G.over)h+='<div class="going"><div><b>Match pågår</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">Fortsätt</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">Avsluta</button></div>';
  h+='<section class="card"><h2>Match</h2><div class="seg gm">'+GAMES.map(function(g){return '<button data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'">'+g.name+'</button>'}).join("")+'</div><p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
  if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
  h+=opt(SETUP.sets>1?"Leg per set":"Leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p></section>';
  h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1||SETUP.bot?'<button data-a="delall">Ta bort alla</button>':"")+'</div>';
- SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1||!g?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">✕</button>':"")+'</div>'});
+ SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1||!g?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">'+ICO.x+'</button>':"")+'</div>'});
  h+=botRow()+savedChips()+'</section>';
  h+='<div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
  leave();nav("home");app.innerHTML=h}
@@ -37,7 +41,7 @@ function botPlan(){var L=SETUP.names.filter(function(n){return !ST.guest(n)}),S=
  return {avg:U.length?U.reduce(function(a,r){return a+r.avg},0)/U.length:DartBot.adapt([]).avg,known:K.length>0,who:L}}
 function botRow(){
  var b=SETUP.bot;if(!b)return "";var p=b==="a"?botPlan():null,d=p?(p.known?"Snitt runt "+Math.round(p.avg)+", anpassat efter "+(p.who.length===1?p.who[0]+"s":"era")+" senaste matcher.":"Börjar lätt och anpassar sig när ni har spelat 301, 501 eller 701."):"Snitt runt "+DartBot.LEVELS[b].avg+" per tre pilar.";
- return '<div class="bot"><div class="pl">'+botAv()+'<strong>'+DartBot.name(b)+'</strong><button data-a="delbot" aria-label="Ta bort datorn från matchen">✕</button></div>'+opt("Nivå","bot",b,[1,2,3,4,5].map(function(n){return [n,n,DartBot.name(n)]}).concat([["a","Auto","Anpassad nivå"]]))+'<p class="sub">'+esc(d)+'</p></div>'}
+ return '<div class="bot"><div class="pl">'+botAv()+'<strong>'+DartBot.name(b)+'</strong><button data-a="delbot" aria-label="Ta bort datorn från matchen">'+ICO.x+'</button></div>'+opt("Nivå","bot",b,[1,2,3,4,5].map(function(n){return [n,n,DartBot.name(n)]}).concat([["a","Auto","Anpassad nivå"]]))+'<p class="sub">'+esc(d)+'</p></div>'}
 /* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
 function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
 function settingsView(){
@@ -45,7 +49,7 @@ function settingsView(){
  h+='<section class="card"><h2>Kommentator</h2>'+tgl("voice",SETUP.voice&&CANVOICE,"Röstutrop",CANVOICE?"Läser upp poäng, fullträffar och vinnare.":no,!CANVOICE);
  if(SETUP.voice&&CANVOICE)h+=opt("Språk","vl",SETUP.vl,[["sv","Svenska"],["en","Engelska"]])+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">Provlyssna</button>';
  h+='</section><section class="card"><h2>Ljud och skärm</h2>'+tgl("snd",SETUP.snd,"Ljudeffekter","Pilar som slår i tavlan och fanfar vid vinst.")+tgl("wake",SETUP.wake&&CANWAKE,"Håll skärmen tänd",CANWAKE?"Skärmen släcks inte medan en match pågår.":no,!CANWAKE)+'</section>';
- h+='<section class="card"><h2>Säkerhetskopia</h2><p class="sub">Allt sparas bara i den här enheten. Spara en fil för att kunna flytta till en ny telefon.</p><div class="row"><button class="btn sec" data-a="export">Spara fil</button><button class="btn sec" data-a="import">Läs in fil</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">Rensa historik</button>':"")+'</section>';
+ h+='<section class="card"><h2>Säkerhetskopia</h2><p class="sub">Allt sparas bara i den här enheten. Spara en fil för att kunna flytta till en ny telefon.</p><div class="row"><button class="btn sec" data-a="export">Spara fil</button><button class="btn sec" data-a="import">Läs in fil</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">Rensa historik</button>':"")+'</section><p class="ver">Dart '+APPVER+'</p>';
  leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
@@ -68,8 +72,8 @@ function after(ev,dart,bot){
  save();render();
  if(ev.ev==="leg"){fx("leg","Leg!",nm+legScore(G.legs),dart||(G.type==="clock"?{n:25,m:2}:null));say("leg",nm)}
  else if(ev.ev==="set"){fx("leg","Set!",nm+legScore(G.sets),dart||(G.type==="clock"?{n:25,m:2}:null));say("set",nm)}
- else if(ev.ev==="bust"){toast("Bust! Poängen står kvar");say("bust",null,null,nextLeft())}
- else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"180!":String(ev.total),ev.total===180?"Maximum!":nm,{n:20,m:3});if(!(bot&&ev.total<100&&isBot(G.cur)))say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
+ else if(ev.ev==="bust"){fx("bust","Bust!",nm+" står kvar på "+G.p[ev.i].rem,dart);say("bust",null,null,nextLeft())}
+ else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"180!":String(ev.total),ev.total===180?"Maximum!":nm,ev.total===180?{n:20,m:3}:null);if(!(bot&&ev.total<100&&isBot(G.cur)))say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
  else if(ev.ev==="next"&&!isBot(G.cur))toast("Nästa: "+G.names[G.cur]);
  /* enskild fullträff: visas om inte omgången, legget eller matchen redan firas */
  var hit=dart&&(dart.n===20&&dart.m===3?"t20":dart.n===25&&dart.m===2?"bull":"");
@@ -85,7 +89,7 @@ function result(m){if(!m.fmt)return "";var a=m.fmt.sets>1?m.sets:m.fmt.legs>1?m.
 function dec(x){return x==null?"–":x.toFixed(1).replace(".",",")}
 function showWin(){
  var res=result(G),x=G.type==="x01";
- ov.hidden=false;ov.innerHTML='<div class="box"><div style="font-size:34px">🎯</div><div class="w">'+esc(G.names[G.win])+' vinner!</div>'+(res&&G.names.length===2?'<div class="res">'+res+'</div>':"")
+ ov.hidden=false;ov.innerHTML='<div class="box"><div class="bigcup">'+cup(gp(G.win))+'</div><div class="w">'+esc(G.names[G.win])+' vinner!</div>'+(res&&G.names.length===2?'<div class="res">'+res+'</div>':"")
  +(x?'<table class="ws"><tr><th></th><th>Snitt</th><th>Utgång</th><th>180</th><th>140+</th><th>100+</th></tr>'+G.names.map(function(n,i){var s=G.st[i];return '<tr><td>'+esc(n)+'</td><td>'+dec(E.avg(s))+'</td><td>'+(s.co||"–")+'</td><td>'+s.n180+'</td><td>'+s.n140+'</td><td>'+s.n100+'</td></tr>'}).join("")+'</table>':"")
  +'<p>Vunna matcher i serien: '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">Revansch</button><button class="btn sec" data-a="undo">Ångra sista</button><button class="btn sec" data-a="menu">Ny match / inställningar</button></div>'}
 function askEnd(next){
@@ -94,7 +98,8 @@ function askEnd(next){
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Avsluta pågående match?</div><p>'+esc(G.names.join(" · "))+'<br>'+pos+'Matchen sparas inte i historiken.</p><button class="btn dng" data-a="'+(next||"endyes")+'">'+(next?"Avsluta och starta ny":"Ja, avsluta")+'</button><button class="btn sec" data-a="'+(next?"resume":"cclose")+'">Fortsätt spela</button></div>'}
 function gp(i){return pById(G.pid&&G.pid[i])}
 function mini(i){if(isBot(i))return botAv("mi");var p=gp(i);return p&&p.img?av(p,p.n,"mi"):""}
-function cards(f){return '<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+'"><div class="n">'+mini(i)+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>'}
+var PREV=[];function val(p){return p.rem!==undefined?p.rem:p.t}
+function cards(f){var h='<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+(PREV[i]!==undefined&&PREV[i]!==val(p)?" chg":"")+'"><div class="n">'+mini(i)+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>';PREV=G.p.map(val);return h}
 /* ---------- datorns tur: ett kast i taget visas på tavlan innan det räknas ---------- */
 var BT=null,BP=null,BX=[],BFAST=false;
 function isBot(i){return !!(G&&G.bot&&G.bot[i])}
@@ -109,16 +114,7 @@ function botStep(){
 function botPanel(){
  var last=BX[BX.length-1];
  return '<div class="disp ds">'+[0,1,2].map(function(i){var d=BX[i];return '<i class="'+(d?"on":i===BX.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+(G.type==="x01"?'<b>'+BX.reduce(function(a,d){return a+E.dartVal(d)},0)+'</b>':"")+'</div>'
- +'<div class="bb">'+boardSvg(BX)+'</div><div class="row okr"><span class="bw">'+esc(G.names[G.cur])+(last&&BP?": "+E.dartLab(last):" kastar …")+'</span><button class="btn sec sm" data-a="botfast"'+(BFAST?" disabled":"")+'>Hoppa över</button></div>'}
-/* hela tavlan med pilarna där de faktiskt tog (mm från mitten) */
-function boardSvg(P){
- function pt(r,a){a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+","+(-r*Math.cos(a)).toFixed(1)}
- function w(r1,r2,a,c){return '<path d="M'+pt(r2,a-9)+" A"+r2+","+r2+" 0 0 1 "+pt(r2,a+9)+" L"+pt(r1,a+9)+" A"+r1+","+r1+" 0 0 0 "+pt(r1,a-9)+'Z" fill="'+c+'"/>'}
- var h='<circle r="205" fill="#0b0f0d"/>';
- [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5].forEach(function(n,i){var a=i*18,k=i%2===0,s=k?"#151a17":"#eadfc2",r=k?"#d83a3f":"#2fa56a",q=pt(187,a).split(",");h+=w(15.9,99,a,s)+w(99,107,a,r)+w(107,162,a,s)+w(162,170,a,r)+'<text x="'+q[0]+'" y="'+(+q[1]+8)+'" text-anchor="middle" font-size="23" font-weight="800" fill="#93A79C">'+n+'</text>'});
- h+='<circle r="15.9" fill="#2fa56a"/><circle r="6.35" fill="#d83a3f"/>';
- P.forEach(function(p,i){var r=Math.sqrt(p.x*p.x+p.y*p.y),k=r>200?200/r:1,x=(p.x*k).toFixed(1),y=(p.y*k).toFixed(1),nw=i===P.length-1&&BP;h+='<g class="'+(nw?"bm nw":"bm")+'" transform="translate('+x+' '+y+')"><g><circle r="11" fill="#F5B83D" stroke="#0E1512" stroke-width="4"/><circle r="3" fill="#0E1512"/></g></g>'});
- return '<svg viewBox="-207 -207 414 414" role="img" aria-label="Tavla med '+P.length+' pilar">'+h+'</svg>'}
+ +'<div class="bb">'+DartBoard.throwsAt(BX,!!BP)+'</div><div class="row okr"><span class="bw">'+esc(G.names[G.cur])+(last&&BP?": "+E.dartLab(last):" kastar …")+'</span><button class="btn sec sm" data-a="botfast"'+(BFAST?" disabled":"")+'>Hoppa över</button></div>'}
 /* ---------- X01 ---------- */
 function x01Submit(){
  var t=KP===""?0:+KP,p=G.p[G.cur],k=t===p.rem?E.outDarts(t,G.dbl):[];
@@ -146,8 +142,8 @@ function x01View(){
  var t=KP===""?0:+KP;
  h+='<div class="disp"><span>Omgångens poäng</span><b id="kpd" class="'+(t>180?"bad":"")+'">'+(KP===""?"0":KP)+'</b></div>';
  h+='<div class="qk">'+[26,41,45,60,81,85,100,140,180].map(function(n){return '<button data-a="q" data-v="'+n+'">'+n+'</button>'}).join("")+'</div>';
- h+='<div class="kp">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="k" data-v="'+n+'">'+n+'</button>'}).join("")+'<button class="fn" data-a="kc">Rensa</button><button data-a="k" data-v="0">0</button><button class="fn" data-a="kb">⌫</button></div>';
- h+='<div class="row okr"><button class="btn ok-big" id="okb" data-a="x01ok"'+(t>180?" disabled":"")+'>'+(KP===""?"Inga poäng (0)":"OK: "+t)+'</button><button class="btn sec ic" data-a="calc" aria-label="Räknare">🧮</button>'+(SAMPLE?'<button class="btn sec ic" data-a="photo" aria-label="Foto av tavlan">📷</button>':"")+'</div>';
+ h+='<div class="kp">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="k" data-v="'+n+'">'+n+'</button>'}).join("")+'<button class="fn" data-a="kc">Rensa</button><button data-a="k" data-v="0">0</button><button class="fn" data-a="kb" aria-label="Radera">'+ICO.del+'</button></div>';
+ h+='<div class="row okr"><button class="btn ok-big" id="okb" data-a="x01ok"'+(t>180?" disabled":"")+'>'+(KP===""?"Inga poäng (0)":"OK: "+t)+'</button><button class="btn sec ic" data-a="calc" aria-label="Räknare">'+ICO.calc+'</button>'+(SAMPLE?'<button class="btn sec ic" data-a="photo" aria-label="Foto av tavlan">'+ICO.cam+'</button>':"")+'</div>';
  app.innerHTML=h}
 /* ---------- Cricket ---------- */
 var CN=E.CN;
@@ -156,7 +152,7 @@ function cricketView(){
  h+='<table class="cr"><tr><th></th>'+G.p.map(function(p,i){return '<th class="'+(i===G.cur?"cur":"")+'">'+esc(G.names[i])+legTag(i)+'<small>'+p.pts+'</small></th>'}).join("")+'</tr>';
  CN.forEach(function(n){
   var allClosed=G.p.every(function(q){return q.m[n]>=3});
-  h+='<tr><td class="t">'+(n===25?"B":n)+'</td>'+G.p.map(function(p,i){var m=p.m[n];return '<td class="'+(m>=3?"cl":"x")+(i===G.cur?" cur":"")+'" style="'+(allClosed?"opacity:.45":"")+'">'+["·","/","✕","⊗"][m]+'</td>'}).join("")+'</tr>'});
+  h+='<tr><td class="t">'+(n===25?"B":n)+'</td>'+G.p.map(function(p,i){var m=p.m[n];return '<td class="'+(m>=3?"cl":"x")+(i===G.cur?" cur":"")+'" style="'+(allClosed?"opacity:.45":"")+'">'+DartBoard.mark(m)+'</td>'}).join("")+'</tr>'});
  h+='</table>';if(isBot(G.cur)&&!G.over){app.innerHTML=h+botPanel();return}
  h+='<div class="dn"><span>'+esc(G.names[G.cur])+'</span> · pil <b>'+(G.darts+1)+'</b> av 3<button class="btn sec sm" data-a="endturn">Nästa spelare</button></div>';
  h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
@@ -173,14 +169,14 @@ function clockView(){
  h+='<div class="hit"><button data-a="hit">Träff</button><button class="m" data-a="miss">Miss</button></div>';
  app.innerHTML=h}
 /* ---------- common ---------- */
-function topBar(t){return '<div class="bar"><button class="btn sec sm" data-a="menu">‹ Meny</button><b>'+esc(t)+'</b><button class="btn sec sm" data-a="undo"'+(G.hist.length?"":" disabled")+'>↶ Ångra</button></div>'}
+function topBar(t){return '<div class="bar"><button class="btn sec sm" data-a="menu">'+ICO.back+'Meny</button><b>'+esc(t)+'</b><button class="btn sec sm" data-a="undo"'+(G.hist.length?"":" disabled")+'>'+ICO.undo+'Ångra</button></div>'}
 function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
  if(f.sets>1)t.push('<b>Set '+(G.setIdx+1)+'</b>');
  if(f.sets>1||f.legs>1)t.push('<b>Leg '+(G.legIdx+1)+'</b>','först till '+(f.sets>1?E.need(f.sets)+' set':E.need(f.legs)+' leg'));
  if(any)t.push('matcher <b>'+G.wins.join("–")+'</b>');
  return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">Avsluta</button></div>'}
 function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
-function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
+function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");enter("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
  if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView();botSched()}
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
@@ -195,31 +191,16 @@ function say(key,a,b,more){if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(
 function snd(k){if(SETUP.snd)DartSound.play(k)}
 var fxT=null;
 function clearFx(){clearTimeout(fxT);SCENEEND=null;["#fx",".toast"].forEach(function(q){var o=document.querySelector(q);if(o)o.remove()})}
-/* Tavlan i närbild på fältet som träffades (h = {n,m}), eller hela tavlan om fältet inte är känt.
-   Pilarna slår in en i taget. */
-function hitBoard(h,darts){
- function pt(r,a){a*=Math.PI/180;return (100+r*Math.sin(a)).toFixed(2)+","+(100-r*Math.cos(a)).toFixed(2)}
- function w(r1,r2,a,c,k){return '<path'+(k?' class="'+k+'"':"")+' d="M'+pt(r2,a-9)+" A"+r2+","+r2+" 0 0 1 "+pt(r2,a+9)+" L"+pt(r1,a+9)+" A"+r1+","+r1+" 0 0 0 "+pt(r1,a-9)+'Z" fill="'+c+'"/>'}
- var N=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],b=h&&h.n===25,rot=h&&!b?N.indexOf(h.n)*18:0,o='<circle cx="100" cy="100" r="114" fill="#0b0f0d"/><g transform="rotate('+-rot+' 100 100)">';
- N.forEach(function(n,i){var a=i*18,k=i%2===0,s=k?"#151a17":"#eadfc2",r=k?"#d83a3f":"#2fa56a",q=pt(101,a).split(",");
-  o+=w(18,52,a,s)+w(52,58,a,r)+w(58,86,a,s)+w(86,92,a,r)+'<text x="'+q[0]+'" y="'+(+q[1]+3.6)+'" transform="rotate('+rot+' '+q+')" text-anchor="middle" font-size="10" font-weight="800" fill="#F2F6F3">'+n+'</text>'});
- o+='</g><circle cx="100" cy="100" r="18" fill="#2fa56a"'+(b&&h.m<2?' class="hot"':"")+'/><circle cx="100" cy="100" r="8" fill="#d83a3f"'+(b&&h.m>1?' class="hot"':"")+'/>';
- if(h&&!b)o+=h.m===3?w(52,58,0,"#d83a3f","hot"):h.m===2?w(86,92,0,"#d83a3f","hot"):w(58,86,0,"#d83a3f","hot");
- var y=!h?100:b?(h.m>1?100:87):h.m===3?45:h.m===2?11:28,P=!h?[[100,45],[124,72],[100,100]]:darts===3?[[93.5,45.4],[106.5,45.4],[100,45]]:[[100,y]];
- P.forEach(function(p,i){o+='<svg x="'+p[0]+'" y="'+p[1]+'" width="1" height="1" overflow="visible" style="--dl:'+(i*.2)+'s"><circle class="imp" r="3" fill="none" stroke="#fff"/><g class="drt"><g transform="rotate(-38) scale('+(h?1:1.7)+')"><path d="M0 0L-.7 9H.7Z" fill="#dfe6e3"/><rect x="-1.9" y="9" width="3.8" height="15" rx="1.4" fill="#9aa8a1"/><path d="M-1.9 12h3.8M-1.9 15h3.8M-1.9 18h3.8M-1.9 21h3.8" stroke="#3a4540" stroke-width=".9"/><rect x="-.9" y="24" width="1.8" height="10" fill="#14181a"/><path d="M0 31L-6.5 37V47L0 43L6.5 47V37Z" fill="'+["#F5B83D","#3fa0f0","#ff5a60"][i]+'" stroke="#1b1204" stroke-width=".6"/><path d="M0 31V43" stroke="#1b1204" stroke-width=".8"/></g></g></svg>'});
- return '<svg viewBox="'+(!h?"-14 -14 228 228":b?"62 62 76 76":"54 -9 92 92")+'">'+o+'</svg>'}
 var COL=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"],SCENEEND=null;
 function rnd(a,b){return a+Math.random()*(b-a)}
 function rain(n,dl){for(var i=0,h="";i<n;i++)h+='<i style="left:'+rnd(0,100).toFixed(1)+'%;background:'+COL[i%4]+';animation-delay:'+rnd(dl,dl+1.2).toFixed(2)+'s;animation-duration:'+rnd(1.7,2.9).toFixed(2)+'s;--r:'+Math.round(rnd(-450,450))+'deg;--x:'+Math.round(rnd(-60,60))+'px"></i>';return h}
 function sparks(n){for(var i=0,h="";i<n;i++)h+='<u style="--a:'+Math.round(i*360/n+rnd(0,10))+'deg;--d:'+Math.round(rnd(150,260))+'px;background:'+COL[i%4]+'"></u>';return h}
 function endScene(){var f=SCENEEND;clearFx();SCENEEND=null;if(f)f()}
 function fx(kind,big,small,hit){
- clearFx();snd(kind);var d=document.createElement("div"),ms=1200;d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
- if(kind==="hi")d.innerHTML='<div class="fxb"><b>'+esc(big)+'</b><span>'+esc(small||"")+'</span></div>';
- else{
-  var k=kind==="max"||!hit?3:1;ms=kind==="max"?2900:kind==="leg"?2500:1900;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(k-1)*.2+"s");
-  d.innerHTML=(kind==="max"?rain(40,.7):"")+'<div class="scn"><div class="rays"></div>'+sparks(22)+'<div class="brd">'+hitBoard(hit,k)+'</div><div class="shk"></div><div class="ttl"><b>'+esc(big)+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>'}
- document.body.appendChild(d);buzz(kind==="max"?[0,280,60,140,60,140,90]:kind==="hi"?0:[0,280,60]);fxT=setTimeout(clearFx,ms)}
+ clearFx();snd(kind);var d=document.createElement("div"),ms=1500;d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
+  var k=kind==="max"||!hit?3:1;ms={max:2900,leg:2500,hi:1700,bust:1600}[kind]||1900;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(k-1)*.2+"s");
+  d.innerHTML=(kind==="max"?rain(40,.7):"")+'<div class="scn"><div class="rays"></div>'+(kind==="bust"?"":sparks(kind==="hi"?14:22))+'<div class="brd">'+DartBoard.closeup(hit,k)+'</div><div class="shk"></div><div class="ttl"><b>'+esc(big)+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>';
+ document.body.appendChild(d);buzz(kind==="max"?[0,280,60,140,60,140,90]:kind==="hi"?0:kind==="bust"?[0,280,160]:[0,280,60]);fxT=setTimeout(clearFx,ms)}
 function buzz(p){try{if(p&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 /* vinnarens bild i pokalen om det finns en */
 function cup(p){return p&&p.img?CUP.replace(/<circle.*(?=<\/svg>)/,'<clipPath id="cc"><circle cx="60" cy="40" r="23"/></clipPath><image href="'+esc(p.img)+'" x="37" y="17" width="46" height="46" clip-path="url(#cc)"/><circle cx="60" cy="40" r="23" fill="none" stroke="#0E1512" stroke-width="2.5"/>'):CUP}
@@ -229,8 +210,9 @@ function winScene(hit){
  d.id="fx";d.className="win";d.type="button";d.dataset.a="skipwin";d.setAttribute("aria-label",nm+" vinner matchen. Tryck för att fortsätta.");
  d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.2+"s");
  for(i=0;i<56;i++){var L=i%2;h+='<em style="'+(L?"left":"right")+':-12px;background:'+COL[i%4]+';--x:'+Math.round((L?1:-1)*rnd(40,330))+'px;--y:'+Math.round(-rnd(260,640))+'px;--r:'+Math.round(rnd(-700,700))+'deg;animation-delay:calc(var(--hit) + '+rnd(.75,1.35).toFixed(2)+'s)"></em>'}
- d.innerHTML='<div class="flash"></div><div class="scn"><div class="rays"></div>'+sparks(26)+'<div class="brd">'+hitBoard(hit,k)+'</div><div class="shk"></div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner!</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
+ d.innerHTML='<div class="flash"></div><div class="scn"><div class="rays"></div>'+sparks(26)+'<div class="brd">'+DartBoard.closeup(hit,k)+'</div><div class="shk"></div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner!</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
  document.body.appendChild(d);buzz([0,280,80,120,80,120,200]);SCENEEND=showWin;fxT=setTimeout(endScene,4600)}
+var ICO=DartBoard.ICON;
 var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
 /* ---------- calculator ---------- */
 var CALC="";
@@ -240,7 +222,7 @@ function calcView(){
  var r=calcRes(),ok=r!==null&&r>=0&&r<=180&&Math.floor(r)===r;
  var keys=["7","8","9","×","4","5","6","−","1","2","3","+","C","0","⌫","="];
  ov.hidden=false;
- ov.innerHTML='<div class="cc"><div class="sc"><div class="ex">'+esc(CALC.replace(/-/g,"−")||" ")+'</div><div class="rs">'+(r===null?"0":r)+'</div></div><div class="kp">'+keys.map(function(k){var op=/[×−+=]/.test(k);return '<button class="'+(op?"op":"")+'" data-a="ck" data-v="'+k+'">'+k+'</button>'}).join("")+'</div><div class="acts"><button class="btn sec" data-a="cclose">Stäng</button><button class="btn" data-a="cuse"'+(ok?"":" disabled")+'>Använd'+(ok?" "+r:"")+'</button></div></div>'}
+ ov.innerHTML='<div class="cc"><div class="sc"><div class="ex">'+esc(CALC.replace(/-/g,"−")||" ")+'</div><div class="rs">'+(r===null?"0":r)+'</div></div><div class="kp">'+keys.map(function(k){var op=/[×−+=]/.test(k);return '<button class="'+(op?"op":"")+'" data-a="ck" data-v="'+k+'"'+(k==="⌫"?' aria-label="Radera"':"")+'>'+(k==="⌫"?ICO.del:k)+'</button>'}).join("")+'</div><div class="acts"><button class="btn sec" data-a="cclose">Stäng</button><button class="btn" data-a="cuse"'+(ok?"":" disabled")+'>Använd'+(ok?" "+r:"")+'</button></div></div>'}
 function calcKey(k){
  var last=CALC.slice(-1),isOp=/[+\-×]/.test(last);
  if(k==="C")CALC="";
