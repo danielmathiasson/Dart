@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Räkna ner från startpoängen till exakt noll."},
  {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
  {id:"clock",name:"Clock",desc:"Around the Clock: träffa 1 till 20 i ordning och sist Bull."}];
-var APPVER="2.6.0";
+var APPVER="2.7.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -23,25 +23,44 @@ var NAV=[["home","Spela",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12"
 var VW="";
 /* mjuk övergång när man byter sida, men inte när samma sida ritas om */
 function enter(k){if(VW===k)return;VW=k;app.classList.remove("vw");void app.offsetWidth;app.classList.add("vw")}
-function nav(t){enter(t);document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+n[1]+'</span></button>'}).join("")}
+function nav(t){enter(t);app.classList.remove("hm");document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+n[1]+'</span></button>'}).join("")}
 function head(t){return '<h1 class="pt">'+t+'</h1>'}
+/* Spela-fliken visar bara valen i korthet; detaljerna ligger i ett ark som öppnas nerifrån. SHEET = {k:"match"} eller {k:"who",i:plats} */
+var SHEET=null;
 function setupView(){
- PREV=[]; var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1></div>';
+ PREV=[];var x=SETUP.game==="x01",n=SETUP.names.length,f=E.need,tot=n+(SETUP.bot?1:0);
+ var h='<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><h1>DA<span>R</span>T</h1></header>';
  if(G&&!G.over)h+='<div class="going"><div><b>Match pågår</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">Fortsätt</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">Avsluta</button></div>';
- h+='<section class="card"><h2>Match</h2><div class="seg gm">'+GAMES.map(function(g){return '<button data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'">'+g.name+'</button>'}).join("")+'</div><p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
- if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
- h+=opt(SETUP.sets>1?"Leg per set":"Leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p></section>';
- h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1||SETUP.bot?'<button data-a="delall">Ta bort alla</button>':"")+'</div>';
- SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1||!g?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">'+ICO.x+'</button>':"")+'</div>'});
- h+=botRow()+savedChips()+'</section>';
- h+='<div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
- leave();nav("home");app.innerHTML=h}
+ h+='<div class="gt">'+[["x01",SETUP.start,"Räkna ner"],["cricket",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M7 7l10 10"/><circle cx="12" cy="12" r="10"/></svg>',"Cricket"],["clock",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5V12l3.5 2.2"/><circle cx="12" cy="12" r="10"/></svg>',"Clock"]].map(function(g){return '<button data-a="game" data-v="'+g[0]+'" aria-pressed="'+(SETUP.game===g[0])+'"><b>'+g[1]+'</b><span>'+g[2]+'</span></button>'}).join("")+'</div>';
+ h+='<button class="rule" data-a="sheet"><span>'+(x?SETUP.start+", "+(SETUP.dbl?"dubbel ut":"valfri sista pil"):GAMES.filter(function(g){return g.id===SETUP.game})[0].id==="cricket"?"Cricket, 20–15 och Bull":"Around the Clock, 1–20 och Bull")+'<small>'+(SETUP.sets>1?"Först till "+f(SETUP.sets)+" set, "+f(SETUP.legs)+" leg per set":SETUP.legs>1?"Bäst av "+SETUP.legs+", först till "+f(SETUP.legs)+" leg":"Ett leg avgör")+'</small></span><i>Ändra'+ICO.next+'</i></button>';
+ h+='<div class="lab"><span>Spelare</span>'+(tot>1?'<button data-a="delall">Ta bort alla</button>':"")+'</div><div class="slots">';
+ SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm),t=g?"Spelare "+(i+1):nm;h+='<div class="slot'+(g?" g":"")+'"><button data-a="slot" data-v="'+i+'" aria-label="'+esc(t)+', byt spelare">'+av(p,g?String(i+1):nm)+'<span class="nm2">'+esc(t)+'</span></button>'+(n>1||!g?'<button class="rm" data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(t)+' från matchen">'+ICO.x+'</button>':"")+'</div>'});
+ if(SETUP.bot)h+='<div class="slot"><button data-a="slot" data-v="bot" aria-label="'+DartBot.name(SETUP.bot)+', byt nivå">'+botAv()+'<span class="nm2">'+DartBot.name(SETUP.bot)+'</span></button><button class="rm" data-a="delbot" aria-label="Ta bort datorn från matchen">'+ICO.x+'</button></div>';
+ if(tot<8)h+='<div class="slot add"><button data-a="slot" data-v="'+n+'"><span class="av" aria-hidden="true">+</span><span class="nm2">Lägg till</span></button></div>';
+ h+='</div><div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
+ leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET)sheetView()}
+function openSheet(s){SHEET=s;sheetView();ov.firstChild.scrollTop=0}
+function closeSheet(){SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
+function sheetView(){
+ var x=SETUP.game==="x01",h,k=ov.firstChild&&SHEET.on?ov.firstChild.scrollTop:0,b=SETUP.bot,i=SHEET.i;
+ function hd(t){return '<div class="sh"><b>'+t+'</b><button data-a="sclose" aria-label="Stäng">'+ICO.x+'</button></div>'}
+ if(SHEET.k==="match"){
+  h=hd("Matchen")+'<p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
+  if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
+  h+=opt(SETUP.sets>1?"Leg per set":"Bäst av leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Bäst av set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p><button class="btn" style="margin-top:14px" data-a="sclose">Klar</button>'}
+ else{
+  var inn=SETUP.names.map(ST.low),S=ST.compute(HIST,PLAYERS),L=PLAYERS.filter(function(p){return inn.indexOf(ST.low(p.n))<0}).sort(function(a,c){return ((S[c.id]||{}).last||c.t||0)-((S[a.id]||{}).last||a.t||0)}),bot=i==="bot",ad=i===SETUP.names.length;
+  h=hd(bot?"Datorns nivå":ad?"Lägg till spelare":"Välj spelare");
+  if(!bot){
+   if(L.length)h+='<div class="grd">'+L.map(function(p){var a=ST.avg(S[p.id]);return '<button data-a="pick" data-v="'+esc(p.id)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'<small>'+(a===null?"Inget snitt än":"Snitt "+dec(a))+'</small></span></button>'}).join("")+'</div>';
+   h+='<h3>Ny spelare</h3><form class="nf" id="nf"><input id="nn" maxlength="20" placeholder="Namn" aria-label="Namn på ny spelare" autocomplete="off" enterkeyhint="done"><button class="btn">Lägg till</button></form>';
+   if(ad)h+='<button class="btn sec" style="margin-top:8px" data-a="add">Utan namn</button>'}
+  if(bot||ad&&!b)h+=(bot?"":'<h3>Spela mot datorn</h3>')+'<div class="grd">'+[1,2,3,4,5,"a"].map(function(l){var pl=l==="a"?botPlan():null;return '<button data-a="bot" data-v="'+l+'" aria-pressed="'+(b===l)+'">'+botAv()+'<span>'+DartBot.name(l)+'<small>'+(pl?pl.known?"Följer dig, "+Math.round(pl.avg):"Anpassar sig":"Snitt "+DartBot.LEVELS[l].avg)+'</small></span></button>'}).join("")+'</div>'}
+ ov.hidden=false;ov.className="sheet";if(SHEET.on)ov.className+=" on";SHEET.on=1;ov.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>';ov.firstChild.scrollTop=k}
+function setSlot(n){var i=SHEET?SHEET.i:SETUP.names.length;SETUP.names[i]=n;closeSheet();save();setupView()}
 /* datorn är alltid sist i listan; nivå 1–5 eller "a" (anpassad) */
 function botPlan(){var L=SETUP.names.filter(function(n){return !ST.guest(n)}),S=ST.compute(HIST,PLAYERS),R=L.map(function(n){var p=ST.byName(PLAYERS,n),s=p&&S[p.id];return DartBot.adapt(s?s.ser.map(function(x){return {a:x.a,w:x.b}}):[])}),K=R.filter(function(r){return r.known}),U=K.length?K:R;
  return {avg:U.length?U.reduce(function(a,r){return a+r.avg},0)/U.length:DartBot.adapt([]).avg,known:K.length>0,who:L}}
-function botRow(){
- var b=SETUP.bot;if(!b)return "";var p=b==="a"?botPlan():null,d=p?(p.known?"Snitt runt "+Math.round(p.avg)+", anpassat efter "+(p.who.length===1?p.who[0]+"s":"era")+" senaste matcher.":"Börjar lätt och anpassar sig när ni har spelat 301, 501 eller 701."):"Snitt runt "+DartBot.LEVELS[b].avg+" per tre pilar.";
- return '<div class="bot"><div class="pl">'+botAv()+'<strong>'+DartBot.name(b)+'</strong><button data-a="delbot" aria-label="Ta bort datorn från matchen">'+ICO.x+'</button></div>'+opt("Nivå","bot",b,[1,2,3,4,5].map(function(n){return [n,n,DartBot.name(n)]}).concat([["a","Auto","Anpassad nivå"]]))+'<p class="sub">'+esc(d)+'</p></div>'}
 /* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
 function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
 function settingsView(){
@@ -70,16 +89,16 @@ function after(ev,dart,bot){
  var nm=ev.i==null?"":G.names[ev.i];
  if(ev.ev==="match"){record();save();render();ov.hidden=true;winScene(dart||(G.type==="clock"?{n:25,m:2}:null));say("win",nm);return}
  save();render();
- if(ev.ev==="leg"){fx("leg","Leg!",nm+legScore(G.legs),dart||(G.type==="clock"?{n:25,m:2}:null));say("leg",nm)}
- else if(ev.ev==="set"){fx("leg","Set!",nm+legScore(G.sets),dart||(G.type==="clock"?{n:25,m:2}:null));say("set",nm)}
- else if(ev.ev==="bust"){fx("bust","Bust!",nm+" står kvar på "+G.p[ev.i].rem,dart);say("bust",null,null,nextLeft())}
- else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"180!":String(ev.total),ev.total===180?"Maximum!":nm,ev.total===180?{n:20,m:3}:null);if(!(bot&&ev.total<100&&isBot(G.cur)))say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
+ if(ev.ev==="leg"){fx("leg","Leg",nm+legScore(G.legs),dart||(G.type==="clock"?{n:25,m:2}:null));say("leg",nm)}
+ else if(ev.ev==="set"){fx("leg","Set",nm+legScore(G.sets),dart||(G.type==="clock"?{n:25,m:2}:null));say("set",nm)}
+ else if(ev.ev==="bust"){fx("bust","Bust",nm+" står kvar på "+G.p[ev.i].rem,dart);say("bust",null,null,nextLeft())}
+ else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"1<span>8</span>0":String(ev.total),ev.total===180?"Maximum!":nm,ev.total===180?{n:20,m:3}:null);if(!(bot&&ev.total<100&&isBot(G.cur)))say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
  else if(ev.ev==="next"&&!isBot(G.cur))toast("Nästa: "+G.names[G.cur]);
  /* enskild fullträff: visas om inte omgången, legget eller matchen redan firas */
  var hit=dart&&(dart.n===20&&dart.m===3?"t20":dart.n===25&&dart.m===2?"bull":"");
  if(hit&&!bot&&(ev.ev==="dart"||ev.ev==="next"||(ev.ev==="score"&&ev.total<100))){
   var two=hit==="t20"&&G.tn.length===2&&E.turnSum(G)===120;
-  fx(hit,hit==="t20"?"Trippel 20!":"Bullseye!",two?"En till för 180!":"",dart);if(ev.ev!=="score")say(two?"t20x2":hit)}}
+  fx(hit,hit==="t20"?"Trippel <span>20</span>":"Bulls<span>eye</span>",two?"En till för 180!":"",dart);if(ev.ev!=="score")say(two?"t20x2":hit)}}
 /* "Anna, 40 kvar" när nästa spelare har chans att gå ut */
 function nextLeft(){var r=G.p[G.cur].rem;return G.p.length>1&&E.checkout(r,3,G.dbl)?DartVoice.line(SETUP.vl,"left",G.names[G.cur],r):[]}
 function legScore(a){return a.length===2?" · "+a.join("–"):""}
@@ -176,7 +195,7 @@ function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
  if(any)t.push('matcher <b>'+G.wins.join("–")+'</b>');
  return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">Avsluta</button></div>'}
 function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
-function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");enter("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
+function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");app.classList.remove("hm");enter("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
  if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView();botSched()}
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
@@ -194,12 +213,13 @@ function clearFx(){clearTimeout(fxT);SCENEEND=null;["#fx",".toast"].forEach(func
 var COL=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"],SCENEEND=null;
 function rnd(a,b){return a+Math.random()*(b-a)}
 function rain(n,dl){for(var i=0,h="";i<n;i++)h+='<i style="left:'+rnd(0,100).toFixed(1)+'%;background:'+COL[i%4]+';animation-delay:'+rnd(dl,dl+1.2).toFixed(2)+'s;animation-duration:'+rnd(1.7,2.9).toFixed(2)+'s;--r:'+Math.round(rnd(-450,450))+'deg;--x:'+Math.round(rnd(-60,60))+'px"></i>';return h}
-function sparks(n){for(var i=0,h="";i<n;i++)h+='<u style="--a:'+Math.round(i*360/n+rnd(0,10))+'deg;--d:'+Math.round(rnd(150,260))+'px;background:'+COL[i%4]+'"></u>';return h}
+/* ett tryck på skärmen avbryter ett firande direkt, och trycket går ändå fram till knappen under */
+document.addEventListener("pointerdown",function(){var f=document.getElementById("fx");if(f&&f.className!=="win")clearFx()},true);
 function endScene(){var f=SCENEEND;clearFx();SCENEEND=null;if(f)f()}
 function fx(kind,big,small,hit){
  clearFx();snd(kind);var d=document.createElement("div"),ms=1500;d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
-  var k=kind==="max"||!hit?3:1;ms={max:2900,leg:2500,hi:1700,bust:1600}[kind]||1900;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(k-1)*.2+"s");
-  d.innerHTML=(kind==="max"?rain(40,.7):"")+'<div class="scn"><div class="rays"></div>'+(kind==="bust"?"":sparks(kind==="hi"?14:22))+'<div class="brd">'+DartBoard.closeup(hit,k)+'</div><div class="shk"></div><div class="ttl"><b>'+esc(big)+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>';
+  var k=kind==="max"||!hit?3:1;ms={max:3100,leg:2700,hi:2000,bust:2000}[kind]||2100;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(k-1)*.3+"s");
+  d.innerHTML='<div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="ttl"><b>'+big+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>';
  document.body.appendChild(d);buzz(kind==="max"?[0,280,60,140,60,140,90]:kind==="hi"?0:kind==="bust"?[0,280,160]:[0,280,60]);fxT=setTimeout(clearFx,ms)}
 function buzz(p){try{if(p&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 /* vinnarens bild i pokalen om det finns en */
@@ -208,9 +228,9 @@ function cup(p){return p&&p.img?CUP.replace(/<circle.*(?=<\/svg>)/,'<clipPath id
 function winScene(hit){
  clearFx();snd("win");var d=document.createElement("button"),nm=G.names[G.win],k=hit?1:3,res=G.names.length===2?result(G):"",h="",i;
  d.id="fx";d.className="win";d.type="button";d.dataset.a="skipwin";d.setAttribute("aria-label",nm+" vinner matchen. Tryck för att fortsätta.");
- d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.2+"s");
+ d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.3+"s");
  for(i=0;i<56;i++){var L=i%2;h+='<em style="'+(L?"left":"right")+':-12px;background:'+COL[i%4]+';--x:'+Math.round((L?1:-1)*rnd(40,330))+'px;--y:'+Math.round(-rnd(260,640))+'px;--r:'+Math.round(rnd(-700,700))+'deg;animation-delay:calc(var(--hit) + '+rnd(.75,1.35).toFixed(2)+'s)"></em>'}
- d.innerHTML='<div class="flash"></div><div class="scn"><div class="rays"></div>'+sparks(26)+'<div class="brd">'+DartBoard.closeup(hit,k)+'</div><div class="shk"></div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner!</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
+ d.innerHTML='<div class="flash"></div><div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
  document.body.appendChild(d);buzz([0,280,80,120,80,120,200]);SCENEEND=showWin;fxT=setTimeout(endScene,4600)}
 var ICO=DartBoard.ICON;
 var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
@@ -274,11 +294,14 @@ document.addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.a,v=b.dataset.v;
  if(a==="game"){SETUP.game=v;save();setupView()}
  else if(a==="start"){SETUP.start=+v;save();setupView()}
- else if(a==="addbot"){SETUP.bot=SETUP.lastBot||2;while(SETUP.names.length>1&&ST.guest(SETUP.names[SETUP.names.length-1]))SETUP.names.pop();if(SETUP.names.length>7){SETUP.bot=0;toast("Högst åtta spelare")}save();setupView()}
  else if(a==="delbot"){SETUP.bot=0;save();setupView()}
- else if(a==="bot"){SETUP.bot=SETUP.lastBot=v==="a"?v:+v;save();setupView()}
+ else if(a==="bot"){if(!SETUP.bot)while(SETUP.names.length>1&&ST.guest(SETUP.names[SETUP.names.length-1]))SETUP.names.pop();SETUP.bot=v==="a"?v:+v;closeSheet();save();setupView()}
  else if(a==="botfast"){BFAST=true;botSched()}
- else if(a==="add"){SETUP.names.push("");save();setupView();var ins=document.querySelectorAll("input[data-a=name]");if(ins.length)ins[ins.length-1].focus()}
+ else if(a==="add"){setSlot("")}
+ else if(a==="sheet"){openSheet({k:"match"})}
+ else if(a==="slot"){openSheet({k:"who",i:v==="bot"?v:+v})}
+ else if(a==="sclose"){closeSheet()}
+ else if(a==="pick"){setSlot(pById(v).n)}
  else if(a==="del"){SETUP.names.splice(+b.dataset.i,1);if(!SETUP.names.length)SETUP.names=[""];save();setupView()}
  else if(a==="delall"){SETUP.names=[""];SETUP.bot=0;save();setupView()}
  else if(a==="start-game"){if(G&&!G.over)askEnd("startyes");else newGame()}
@@ -325,11 +348,11 @@ document.addEventListener("click",function(e){
 });
 document.getElementById("pf").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f&&SAMPLE)readBoard(f)});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="pd"&&PH){PH.d[+t.dataset.i]=t.value;var tot=PH.d.reduce(function(s,x){return s+segScore(x)},0);document.getElementById("ptot").textContent=tot;var u=document.querySelector('[data-a=puse]');u.textContent="Använd "+tot}});
-document.addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"){SETUP.names[+t.dataset.i]=t.value;save()}});
+document.addEventListener("submit",function(e){if(e.target.id!=="nf")return;e.preventDefault();var n=document.getElementById("nn").value.trim();if(!n){toast("Skriv ett namn");return}if(SETUP.names.some(function(x,i){return i!==SHEET.i&&ST.low(x)===ST.low(n)})){toast(n+" är redan med");return}setSlot(n)});
+ov.addEventListener("click",function(e){if(e.target===ov&&SHEET)closeSheet()});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();settingsView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
-document.addEventListener("focusin",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"&&/^Spelare \d+$/.test(t.value)){t.value="";SETUP.names[+t.dataset.i]="";save()}});
 load();loadPlayers();
 setupView();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

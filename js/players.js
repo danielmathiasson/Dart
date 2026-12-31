@@ -9,16 +9,6 @@ function av(p,n,cls){return '<span class="av '+(cls||"")+'" aria-hidden="true">'
 var ROBOT='<svg viewBox="0 0 24 24" class="rb"><path d="M12 3v3"/><rect x="5" y="6" width="14" height="11" rx="3"/><path d="M9 20.5h6M2.500 10.500v3M21.500 10.500v3"/><circle cx="9.300" cy="11.300" r="1.200" class="f"/><circle cx="14.700" cy="11.300" r="1.200" class="f"/></svg>'.replace(/(\.\d)00/g,"$1");
 function botAv(c){return '<span class="av bt '+(c||"")+'" aria-hidden="true">'+ROBOT+'</span>'}
 function show(h){app.innerHTML=h;scrollTo(0,0)}
-/* ---------- val av sparade spelare på startsidan ---------- */
-function savedChips(){
- var S=ST.compute(HIST,PLAYERS),inn=SETUP.names.map(ST.low),L=PLAYERS.filter(function(p){return inn.indexOf(ST.low(p.n))<0}),cap=SETUP.bot?7:8,full=SETUP.names.length>=cap&&!SETUP.names.some(ST.guest);
- if(full)return "";
- return '<div class="chips">'+(SETUP.names.length<cap?'<button data-a="add" class="new"><span>+ Ny</span></button>':"")+(SETUP.bot?"":'<button data-a="addbot" class="new"><span>+ Dator</span></button>')+L.sort(function(a,b){return ((S[b.id]||{}).last||b.t||0)-((S[a.id]||{}).last||a.t||0)}).map(function(p){return '<button data-a="chip" data-v="'+esc(p.id)+'" aria-label="Lägg till '+esc(p.n)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>'}
-function chip(id){
- var p=pById(id),L=SETUP.names,i=L.map(ST.low).indexOf(ST.low(p.n));
- if(i>=0){if(L.length>1)L.splice(i,1);else L[0]=""}
- else{for(i=0;i<L.length&&!ST.guest(L[i]);i++);if(i>=(SETUP.bot?7:8)){toast("Högst åtta spelare");return}L[i]=p.n}
- save();setupView()}
 /* ---------- statistik ---------- */
 function gLab(h){return h.type==="x01"?h.start+(h.dbl?" dubbel ut":""):h.type==="cricket"?"Cricket":"Around the Clock"}
 function dt(t,y){return new Date(t).toLocaleDateString("sv-SE",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}
@@ -145,7 +135,7 @@ function importFile(file){
  file.text().then(function(t){var r=ST.merge(HIST,PLAYERS,JSON.parse(t));if(!r)throw 0;savePlayers();save();settingsView();toast(r.matches||r.players?r.matches+(r.matches===1?" match":" matcher")+" och "+r.players+" spelare lades till":"Allt i filen fanns redan")}).catch(function(){toast("Filen går inte att läsa som en säkerhetskopia från Dart")})}
 /* ---------- knappar ---------- */
 var PACT={
- chip:function(v){chip(v)},sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
+ sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
  vs:function(v){VK=v;vsView();scrollTo(0,0)},gm:function(v){GM=v;GI=-1;playerView()},gp:function(v){GI=+v;document.getElementById("gr").innerHTML=graph(ST.compute(HIST,PLAYERS)[PK])},
  newplayer:function(){nameBox("Ny spelare","","addplayer")},addplayer:function(){saveName(true)},rename:function(){nameBox("Byt namn",pById(EK).n,"savename")},savename:function(){saveName(false)},
  admin:function(){adminView();scrollTo(0,0)},edit:function(v){EK=v;editView();scrollTo(0,0)},nophoto:function(){delete pById(EK).img;savePlayers();editView()},

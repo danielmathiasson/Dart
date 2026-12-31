@@ -15,12 +15,12 @@ function play(kind){
  if(!AC)return;
  try{
   if(!ctx)ctx=new AC();if(ctx.state!=="running")ctx.resume();
-  stop();var t=ctx.currentTime+.02,h=t+.3;
+  stop();var t=ctx.currentTime+.02,h=t+.5;
   if(kind==="dart")thud(t,.45);
   else if(kind==="t20"||kind==="bull"){thud(h,.8)}
-  else if(kind==="max"){thud(h,.8);thud(h+.2,.85);thud(h+.4,.95)}
+  else if(kind==="max"){thud(h,.8);thud(h+.3,.85);thud(h+.6,.95)}
   else if(kind==="leg"){thud(h,.8);note(h+.1,523,.2,.09);note(h+.25,784,.5,.09)}
-  else if(kind==="win"){thud(h,.9);thud(h+.2,.9);thud(h+.4,1);fanfare(h+.55,.1)}
+  else if(kind==="win"){thud(h,.9);thud(h+.3,.9);thud(h+.6,1);fanfare(h+.9,.1)}
  }catch(e){}}
 root.DartSound={ok:!!AC,play:play,stop:stop};
 })(typeof self!=="undefined"?self:this);
