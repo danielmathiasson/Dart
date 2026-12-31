@@ -2,6 +2,8 @@
    ES5 och utan nyare webbläsarfunktioner, eftersom TV-apparater ofta har gamla webbläsare. */
 (function(){
 "use strict";
+/* Har enheten en äldre sparad app kan den ge oss gamla filer första gången: vänta in den nya versionen och ladda om. */
+if(!window.DartSound||!DartSound.running||!window.DartBoard||!DartBoard.CUP){setTimeout(function(){location.reload()},4000);return}
 var C=window.DartTVCfg||{},K="dart-tv-code",S=document.getElementById("s"),OFF=document.getElementById("off"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0,darts=0,PV=[],VW="";
 function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
