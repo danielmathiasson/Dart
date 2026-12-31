@@ -1,12 +1,12 @@
 /* DartPocket – TV-läge, mobilens del. Skickar ställningen till en databas som TV-sidan (tv/) lyssnar på.
    Bara den som slagit på TV-läget skickar något: spelarnamn och ställning, aldrig bilder eller historik.
    Allt sköts i bakgrunden: utan nät spelar man som vanligt och TV:n hinner i kapp när nätet är tillbaka. */
-var TVC=window.DartTVCfg||{},TVK="dart-tv",TV={on:false,code:"",rt:"",snd:true},TVS="",TVT=null,TVBUSY=false,TVSENT,TVTOK=null,TVEV={i:0,k:"",n:0},TVFAIL=0;
+var TVC=window.DartTVCfg||{},TVK="dart-tv",TV={on:false,code:"",rt:"",snd:true,vo:false},TVSP=null,TVS="",TVT=null,TVBUSY=false,TVSENT,TVTOK=null,TVEV={i:0,k:"",n:0},TVFAIL=0;
 var TVOK=(function(){if(!TVC.url||!TVC.key||!window.fetch)return false;if(/[?&]tvtest\b/.test(location.search))try{localStorage.setItem("dart-tvtest","1")}catch(e){}
  var f=null;try{f=localStorage.getItem("dart-tvtest")}catch(e){}return !!TVC.live||f==="1"})();
 function tvStore(){try{localStorage.setItem(TVK,JSON.stringify(TV))}catch(e){}}
 function tvCode(){var a=new Uint32Array(1);crypto.getRandomValues(a);return ("00000"+a[0]%1000000).slice(-6)}
-function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s&&/^\d{6}$/.test(s.code))TV={on:!!s.on,code:s.code,rt:String(s.rt||""),snd:s.snd!==false}}catch(e){}if(TV.on)tvPush()}
+function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s&&/^\d{6}$/.test(s.code))TV={on:!!s.on,code:s.code,rt:String(s.rt||""),snd:s.snd!==false,vo:!!s.vo}}catch(e){}if(TV.on)tvPush()}
 /* ---------- det som visas ---------- */
 function tvCup(t){
  var s=CU.status(t),nm=function(i){return i===null||i===undefined?"":pn(t,i)},m=s.next[0],o={n:t.name,done:s.done,tot:s.total,adv:t.adv,win:s.over?(s.win!==null?[nm(s.win)]:t.gs.map(function(_,g){return nm(CU.table(t,g)[0].i)})):null,next:m?[nm(m.a),nm(m.b),matchLab(t,m)]:null};
@@ -14,7 +14,8 @@ function tvCup(t){
  if(CU.hasKO(t)){o.ko=[];for(var r=0;r<t.rounds;r++){var M=t.m.filter(function(x){return x.k===r&&!x.br}).sort(function(a,b){return a.s-b.s});o.ko.push([stageName(t,M[0]),M.map(function(x){return [nm(x.a),nm(x.b),x.res?x.res.l:null,x.bye?1:0]})])}
   var b=CU.byId(t,"br");if(b)o.br=[nm(b.a),nm(b.b),b.res?b.res.l:null]}
  return o}
-function tvState(){
+function tvState(){var s=tvView();if(TVSP&&TV.vo){if(s)s.sp={i:TVSP.i,l:TVSP.l,p:TVSP.p};else if(Date.now()-TVSP.t<6000){s={v:1,l:I18N.lang,q:TV.snd?1:0,sp:{i:TVSP.i,l:TVSP.l,p:TVSP.p}};setTimeout(tvPush,6500)}}return s}
+function tvView(){
  if(G){
   var x=G.type==="x01",sum=x?E.turnSum(G):0,t=cupNow(),f=G.fmt;
   return {v:1,l:I18N.lang,q:TV.snd?1:0,ev:TVEV,m:{ty:G.type,lab:(t?t.name+" · "+cupLab()+" · ":"")+(x?G.start+(G.dbl?" "+T("double out"):""):G.type==="cricket"?"Cricket":"Around the Clock"),fin:cupFinal()?1:0,fmt:[f.legs,f.sets],leg:G.legIdx+1,set:G.setIdx+1,cur:G.cur,win:G.over?G.win:-1,
@@ -27,6 +28,8 @@ function tvState(){
  var c=CT&&cupById(CT);return c?{v:1,l:I18N.lang,q:TV.snd?1:0,ev:TVEV,c:tvCup(c)}:null}
 /* samma firande som på mobilen: slag, text, namnrad och träffat fält. Bara ren text skickas. */
 function tvEvent(k,b,s,h){if(!TV.on)return;TVEV={i:TVEV.i+1,k:k,b:String(b||"").replace(/<[^>]*>/g,""),s:String(s||""),h:h?{n:h.n,m:h.m}:0};tvPush()}
+/* kommentatorn på TV:n: replikerna skickas som text och TV:ns egen röst läser dem. Mobilen är tyst under tiden. */
+function tvSay(p){if(!p||!p.length)return;TVSP={i:(TVSP?TVSP.i:Date.now()%1e6)+1,l:SETUP.vl,p:p,t:Date.now()};tvPush()}
 /* ---------- sändning ---------- */
 function tvPush(){if(!TVOK||!TV.on)return;clearTimeout(TVT);TVT=setTimeout(tvSend,120)}
 function tvJson(r){return r.json().then(function(j){if(!r.ok)throw {st:r.status,j:j};return j})}
@@ -51,6 +54,6 @@ addEventListener("online",tvPush);document.addEventListener("visibilitychange",f
 /* ---------- inställningar ---------- */
 function tvCard(){
  if(!TVOK)return "";
- return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+TV.code.slice(0,3)+" "+TV.code.slice(3)+'</strong><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
-document.addEventListener("change",function(e){if(e.target.dataset&&e.target.dataset.a==="tvsnd"){TV.snd=e.target.checked;tvStore();tvPush();return}if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.code)TV.code=tvCode();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else tvClear(TV.code);settingsView()});
+ return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+TV.code.slice(0,3)+" "+TV.code.slice(3)+'</strong><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+tgl("tvvo",TV.vo,T("Commentator on the TV"),T("The voice comes from the TV instead of the phone. Not all TVs have one."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
+document.addEventListener("change",function(e){if(e.target.dataset&&e.target.dataset.a==="tvsnd"){TV.snd=e.target.checked;tvStore();tvPush();return}if(e.target.dataset&&e.target.dataset.a==="tvvo"){TV.vo=e.target.checked;tvStore();if(TV.vo)say("test");else tvPush();return}if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.code)TV.code=tvCode();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else tvClear(TV.code);settingsView()});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a=tvnew]");if(!b)return;var o=TV.code;TV.code=tvCode();tvStore();tvClear(o);tvPush();settingsView()});

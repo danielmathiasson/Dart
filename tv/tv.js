@@ -18,7 +18,7 @@ function key(k){
  if(k==="C")pin="";else if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
  if(pin.length===6){start(pin);return}
  pinView();var b=S.querySelector('[data-k="'+k+'"]');if(b)b.focus()}
-document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"){stop();put(K,"");pin="";pinView()}});
+document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"){stop();put(K,"");put(VK,"");dumb=false;pin="";pinView()}});
 document.addEventListener("keydown",function(e){if(code)return;var k=e.key||"",n=e.keyCode;if(!/^\d$/.test(k)&&((n>=48&&n<=57)||(n>=96&&n<=105)))k=String((n-48)%48);if(/^\d$/.test(k)){key(k);e.preventDefault()}else if(k==="Backspace"){key("⌫");e.preventDefault()}});
 /* ---------- anslutning: strömmande svar, annars hämtning varannan sekund ---------- */
 function url(){return C.url+"/rooms/"+code+".json"}
@@ -43,7 +43,7 @@ function startPoll(){clearInterval(poll);once();poll=setInterval(once,2000)}
 /* tyst för länge: vissa TV-apparater tappar strömmen utan att säga till */
 setInterval(function(){if(code&&src&&Date.now()-beat>75000)again()},15000);
 function got(o){
- var d=o&&typeof o.d==="string"?o.d:"";if(d===last&&seen!==null)return;last=d;if(!d){seen=seen===null?-1:seen;wait();return}
+ var d=o&&typeof o.d==="string"?o.d:"";if(d===last&&seen!==null)return;last=d;if(!d){fresh=1;seen=seen===null?-1:seen;wait();return}
  var s;try{s=JSON.parse(d)}catch(e){return}
  QON=s.q!==0;if(!QON)DartSound.stop();
  if(s.l&&s.l!==I18N.lang)I18N.set(s.l);
@@ -51,12 +51,25 @@ function got(o){
  var nd=s.m&&s.m.d&&s.m.d.length!==undefined?s.m.d.length:0,ev=s.ev&&seen!==null&&s.ev.i!==seen&&s.ev.i>0;
  if(ev)flash(s.ev,s.m);else if(nd>darts&&seen!==null)sound("dart");
  if(s.m&&s.m.win<0&&!ev&&document.getElementById("fx")&&document.getElementById("fx").className==="win")clearFx();
- darts=nd;if(s.ev)seen=s.ev.i;hint()}
+ darts=nd;if(s.ev)seen=s.ev.i;if(s.sp){if(s.sp.i!==spSeen&&(spSeen!==null||fresh))speak(s.sp);spSeen=s.sp.i}fresh=1;hint()}
 /* ---------- ljud ---------- */
-var QON=true,SB=document.getElementById("ljud");
+var fresh=0,QON=true,SB=document.getElementById("ljud");
 function sound(k){if(QON&&DartSound.running())DartSound.play(k)}
 function hint(){SB.textContent=T("Press OK on the remote for sound");SB.style.display=code&&QON&&DartSound.ok&&!DartSound.running()?"block":"none"}
 ["click","keydown","touchend"].forEach(function(t){document.addEventListener(t,function(){DartSound.unlock();setTimeout(hint,300)},true)});
+/* ---------- kommentatorn: läses av TV:ns egen röst, om den har någon ---------- */
+var NV=document.getElementById("novo"),nvT=null,spSeen=null;
+/* En del TV-webbläsare säger sig ha en röst men är tysta, och någon stängs av försöket. Därför märks varje försök upp:
+   stängdes sidan mitt i ett försök görs inget nytt, och hörs inget visas ett besked. */
+var VK="dart-tv-talk",dumb=get(VK)==="1";
+function noVoice(){dumb=true;NV.textContent=T("This TV's browser has no voice. Turn off Commentator on the TV and use the phone.");NV.style.display="block";clearTimeout(nvT);nvT=setTimeout(function(){NV.style.display="none"},9000)}
+function speak(p){
+ if(!Array.isArray(p.p))return;if(dumb){noVoice();return}
+ var L=p.p.slice(0,6).filter(function(x){return Array.isArray(x)&&typeof x[0]==="string"}).map(function(x){return [x[0].slice(0,160),1,+x[2]||1]});
+ function go(){
+  if(!DartVoice.ok||!DartVoice.loaded())return false;var n=0,on=false,s=window.speechSynthesis;put(VK,"1");DartVoice.say(p.l,L);
+  var c=setInterval(function(){if(s.speaking)on=true;if(on||++n>12){clearInterval(c);if(!on)noVoice();setTimeout(function(){put(VK,"")},on?1500:0)}},150);return true}
+ if(!go())setTimeout(function(){if(!go())noVoice()},1200)}
 /* ---------- firanden: samma scen som på mobilen ---------- */
 var COL=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"],MS={max:3600,leg:3200,hi:2600,bust:2400,t20:2400,bull:2400,win:6000};
 function clearFx(){clearTimeout(fxT);var o=document.getElementById("fx");if(o)o.parentNode.removeChild(o)}

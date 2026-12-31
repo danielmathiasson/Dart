@@ -41,6 +41,7 @@ h2{margin:1vh 0 .5vh;font-size:3.6vh;font-weight:800;color:#F5B83D}
 #pin{font-size:11vh;letter-spacing:2vw;font-weight:800;height:14vh;line-height:14vh;color:#F5B83D}#pin u{color:#2A3B33;text-decoration:none}
 .kb{width:62vh}.kb button{width:18vh;height:11vh;margin:.9vh;font:800 6vh/1 "BC","Arial Narrow",Arial,sans-serif;color:#F2F6F3;background:#17221D;border:.4vh solid #2A3B33;border-radius:2vh}.kb button:focus,.kb button:hover{outline:0;border-color:#F5B83D;background:#1E3A2E}
 #off{position:absolute;right:3vw;bottom:2vh;font-size:3vh;background:#E5484D;color:#fff;border-radius:2vh;padding:.8vh 2vw;display:none}
+#novo{position:absolute;left:3vw;right:3vw;bottom:2vh;text-align:center;font-size:3.4vh;background:#E5484D;color:#fff;border-radius:2vh;padding:1.2vh 2vw;display:none}
 #ljud{position:absolute;left:3vw;bottom:2vh;font:700 3vh/1 "BC","Arial Narrow",Arial,sans-serif;background:#F5B83D;color:#251A02;border:0;border-radius:2vh;padding:1.2vh 2vw;display:none}
 .chg .big{animation:chg .5s ease-out}@keyframes chg{from{transform:scale(1.18);color:#F5B83D}to{transform:none}}
 .vw{animation:vw .35s ease-out}@keyframes vw{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
@@ -72,11 +73,12 @@ h2{margin:1vh 0 .5vh;font-size:3.6vh;font-weight:800;color:#F5B83D}
 </style>
 </head>
 <body>
-<div id="s"></div><div id="off"></div><button type="button" id="ljud"></button>
-<script src="../js/i18n.js?v=2.10.2"></script>
-<script src="../js/board.js?v=2.10.2"></script>
-<script src="../js/sound.js?v=2.10.2"></script>
-<script src="../js/tvcfg.js?v=2.10.2"></script>
-<script src="tv.js?v=2.10.2"></script>
+<div id="s"></div><div id="off"></div><div id="novo" role="status"></div><button type="button" id="ljud"></button>
+<script src="../js/i18n.js?v=2.10.3"></script>
+<script src="../js/board.js?v=2.10.3"></script>
+<script src="../js/sound.js?v=2.10.3"></script>
+<script src="../js/voice.js?v=2.10.3"></script>
+<script src="../js/tvcfg.js?v=2.10.3"></script>
+<script src="tv.js?v=2.10.3"></script>
 </body>
 </html>
