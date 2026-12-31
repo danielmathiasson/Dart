@@ -254,6 +254,8 @@ var D={
  "Press OK on the remote for sound":["Tryck OK på fjärrkontrollen för ljud","Für Ton OK auf der Fernbedienung drücken"],
  "Commentator on the TV":["Kommentator på TV:n","Kommentator am Fernseher"],
  "Calls the big moments in English from the TV speakers.":["Ropar ut de stora ögonblicken på engelska i TV:ns högtalare.","Ruft die großen Momente auf Englisch über den Fernseher aus."],
+ "Caller":["Utropare","Caller"],
+ "Calls the big moments in English. Everyday scores are not read out.":["Ropar ut de stora ögonblicken på engelska. Vanliga poäng läses inte upp.","Ruft die großen Momente auf Englisch aus. Normale Punkte werden nicht angesagt."],
  "Tap to start":["Tryck för att börja","Tippen zum Starten"],
  "DartPocket – scoreboard":["DartPocket – poängräknare","DartPocket – Punktezähler"],
  "Tournament":["Turnering","Turnier"],

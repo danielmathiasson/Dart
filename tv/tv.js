@@ -3,7 +3,7 @@
 (function(){
 "use strict";
 /* Har enheten en äldre sparad app kan den ge oss gamla filer första gången: vänta in den nya versionen och ladda om. */
-if(!window.DartSound||!DartSound.clips||!window.DartBoard||!DartBoard.CUP){setTimeout(function(){location.reload()},4000);return}
+if(!window.DartSound||!DartSound.clips||!window.DartCaller||!window.DartBoard||!DartBoard.CUP){setTimeout(function(){location.reload()},4000);return}
 var C=window.DartTVCfg||{},K="dart-tv-code",S=document.getElementById("s"),OFF=document.getElementById("off"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0,darts=0,PV=[],VW="";
 function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -24,7 +24,7 @@ document.addEventListener("keydown",function(e){if(code)return;var k=e.key||"",n
 function url(){return C.url+"/rooms/"+code+".json"}
 function stop(){if(src)src.close();src=null;clearInterval(poll);clearTimeout(retry);poll=null;last="";seen=null}
 function online(ok){OFF.style.display=ok?"none":"block";OFF.textContent=T("No connection. Trying again …")}
-function start(c){preload();stop();code=c;put(K,c);wait();connect()}
+function start(c){DartCaller.load("rost/");stop();code=c;put(K,c);wait();connect()}
 function connect(){
  clearTimeout(retry);if(src)src.close();src=null;
  if(!window.EventSource){startPoll();return}
@@ -51,20 +51,14 @@ function got(o){
  var nd=s.m&&s.m.d&&s.m.d.length!==undefined?s.m.d.length:0,ev=s.ev&&seen!==null&&s.ev.i!==seen&&s.ev.i>0;
  if(ev)flash(s.ev,s.m);else if(nd>darts&&seen!==null)sound("dart");
  if(s.m&&s.m.win<0&&!ev&&document.getElementById("fx")&&document.getElementById("fx").className==="win")clearFx();
- darts=nd;if(s.ev)seen=s.ev.i;if(s.sp){if(s.sp.i!==spSeen&&(spSeen!==null||fresh))call(s.sp,s.m);spSeen=s.sp.i}fresh=1;hint()}
+ darts=nd;if(s.ev)seen=s.ev.i;if(s.sp){if(s.sp.i!==spSeen&&(spSeen!==null||fresh))DartCaller.call(s.sp.k,s.sp.n,s.m&&s.m.fin);spSeen=s.sp.i}fresh=1;hint()}
 /* ---------- ljud ---------- */
 var fresh=0,QON=true,SB=document.getElementById("ljud");
 function sound(k){if(QON&&DartSound.running())DartSound.play(k)}
 function hint(){SB.textContent=T("Press OK on the remote for sound");SB.style.display=code&&QON&&DartSound.ok&&!DartSound.running()?"block":"none"}
 ["click","keydown","touchend"].forEach(function(t){document.addEventListener(t,function(){DartSound.unlock();setTimeout(hint,300)},true)});
-/* ---------- kommentatorn: inspelade rop i rost/1–16.mp3 ---------- */
-var spSeen=null,lastCall={};
-function preload(){for(var i=1;i<=16;i++)DartSound.load("r"+i,"rost/"+i+".mp3?v=2")}
-function one(k,L){var i=Math.floor(Math.random()*L.length);if(L.length>1&&L[i]===lastCall[k])i=(i+1)%L.length;lastCall[k]=L[i];return [L[i]]}
-/* ropet kommer när pilen har slagit in */
-function call(p,m){
- var C={test:[[1],0],max:[[1],1.15],t20:[one("t20",[2,3]),.75],t20x2:[[4],.75],bull:[one("bull",[5,6]),.75],bust:[[11],.5],zero:[[12],.1],leg:[[13],.8],set:[[14],.8],win:[m&&m.fin?[15,16]:[15],1.3],hi:[p.n===100?[7]:p.n===140?[8]:one("hi",[9,10]),.5]};
- if(!C.hasOwnProperty(p.k))return;DartSound.clips(C[p.k][0].map(function(i){return "r"+i}),C[p.k][1],1)}
+/* kommentatorn: se js/caller.js */
+var spSeen=null;
 /* ---------- firanden: samma scen som på mobilen ---------- */
 var COL=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"],MS={max:3600,leg:3200,hi:2600,bust:2400,t20:2400,bull:2400,win:6000};
 function clearFx(){clearTimeout(fxT);var o=document.getElementById("fx");if(o)o.parentNode.removeChild(o)}

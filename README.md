@@ -14,8 +14,9 @@ Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 - `js/cupview.js` – vyer för turneringar
 - `js/players.js` – vyer för spelare och statistik
 - `js/app.js` – vyer och knappar
+- `js/caller.js` – utroparen: vilka färdiga rop som hör till vilken händelse (mobil och TV)
 - `js/tv.js`, `js/tvcfg.js` – TV-läget på mobilen: skickar ställningen till Firebase Realtime Database
-- `tv/` – sidan som visas på TV:n (dartpocket.com/tv). `tv/rost/1–16.mp3` är kommentatorns rop (DartPocket Caller Pack, 31 dec 2026), ordningen står i `call()` i `tv/tv.js`
+- `tv/` – sidan som visas på TV:n (dartpocket.com/tv). `tv/rost/1–16.mp3` är kommentatorns rop (DartPocket Caller Pack, 31 dec 2026), ordningen står i `js/caller.js`
 - `database.rules.json` – säkerhetsregler, klistras in i Firebase-konsolen
 - `sw.js` – offline. **Höj `VERSION` vid varje publicering**, annars får användarna inte uppdateringen.
 

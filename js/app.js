@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.10.3";
+var APPVER="2.10.4";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -67,7 +67,7 @@ function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data
 function settingsView(){
  var no=T("Not supported on this device."),h=head(T("Settings"));
  h+='<section class="card"><h2>'+T("Language")+'</h2><div class="seg">'+LANGS.map(function(l){return '<button data-a="lang" data-v="'+l[0]+'" lang="'+l[0]+'" aria-pressed="'+(I18N.lang===l[0])+'" style="font-size:16px">'+l[1]+'</button>'}).join("")+'</div></section><section class="card"><h2>'+T("Commentator")+'</h2>'+tgl("voice",SETUP.voice&&CANVOICE,T("Voice calls"),CANVOICE?T("Calls out scores, big hits and winners."):no,!CANVOICE);
- if(SETUP.voice&&CANVOICE)h+='<div class="vl">'+opt(T("Voice"),"vl",SETUP.vl,LANGS)+'</div>'+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">'+T("No male voice for this language on your phone.")+(SETUP.vl==="en"?"":" "+T("Try English."))+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">'+T("Listen")+'</button>';
+ if(SETUP.voice&&CANVOICE)h+='<div class="vl">'+opt(T("Voice"),"vl",SETUP.vl,[["caller",T("Caller")]].concat(LANGS))+'</div>'+(SETUP.vl==="caller"?'<p class="sub note">'+T("Calls the big moments in English. Everyday scores are not read out.")+'</p>':DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">'+T("No male voice for this language on your phone.")+(SETUP.vl==="en"?"":" "+T("Try English."))+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">'+T("Listen")+'</button>';
  h+='</section><section class="card"><h2>'+T("Sound and screen")+'</h2>'+tgl("snd",SETUP.snd,T("Sound effects"),T("Darts hitting the board and a fanfare for the winner."))+tgl("wake",SETUP.wake&&CANWAKE,T("Keep screen on"),CANWAKE?T("The screen stays on during a match."):no,!CANWAKE)+'</section>';
  h+=tvCard()+'<section class="card"><h2>'+T("Backup")+'</h2><p class="sub">'+T("Everything is stored on this device only. Save a file to move to a new phone.")+'</p><div class="row"><button class="btn sec" data-a="export">'+T("Save file")+'</button><button class="btn sec" data-a="import">'+T("Load file")+'</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">'+T("Clear history")+'</button>':"")+'</section><p class="ver">DartPocket '+APPVER+'</p>';
  leave();nav("settings");app.innerHTML=h}
@@ -201,13 +201,13 @@ function render(){if(!G)return setupView();var was=document.body.classList.conta
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
 /* ---------- skärm, röst och animation ---------- */
-var CANWAKE="wakeLock"in navigator,CANVOICE=DartVoice.ok,PLAY=false,WL=null,WLP=false;
+var CANWAKE="wakeLock"in navigator,CANVOICE=DartVoice.ok||DartSound.ok,PLAY=false,WL=null,WLP=false;
 function wake(){
  var want=PLAY&&SETUP.wake&&CANWAKE&&document.visibilityState==="visible";
  if(want&&!WL&&!WLP){WLP=true;navigator.wakeLock.request("screen").then(function(l){WLP=false;WL=l;l.addEventListener("release",function(){if(WL===l)WL=null});if(!PLAY||!SETUP.wake)wake()}).catch(function(){WLP=false})}
  else if(!(PLAY&&SETUP.wake)&&WL){var l=WL;WL=null;l.release().catch(function(){})}}
 document.addEventListener("visibilitychange",wake);
-function say(key,a,b,more){if(tvCall(key,a))return;if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(SETUP.vl,key,a,b).concat(more||[]))}
+function say(key,a,b,more){if(tvCall(key,a))return;if(SETUP.voice&&SETUP.vl==="caller"){DartSound.unlock();DartCaller.load("tv/rost/");if(key==="test")DartCaller.test();else DartCaller.call(key,+a||0,cupFinal());return}if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(SETUP.vl,key,a,b).concat(more||[]))}
 function snd(k){if(SETUP.snd)DartSound.play(k)}
 var fxT=null;
 function clearFx(){clearTimeout(fxT);SCENEEND=null;["#fx",".toast"].forEach(function(q){var o=document.querySelector(q);if(o)o.remove()})}
@@ -309,7 +309,7 @@ document.addEventListener("click",function(e){
  else if(a==="delall"){SETUP.names=[""];SETUP.bot=0;save();setupView()}
  else if(a==="start-game"){if(G&&!G.over)askEnd("startyes");else newGame()}
  else if(a==="startyes"){ov.hidden=true;newGame()}
- else if(a==="lang"){I18N.set(v,true);SETUP.vl=v;document.title=T("DartPocket – scoreboard");save();settingsView()}
+ else if(a==="lang"){I18N.set(v,true);if(SETUP.vl!=="caller")SETUP.vl=v;document.title=T("DartPocket – scoreboard");save();settingsView()}
  else if(a==="vl"){SETUP.vl=v;save();settingsView();say("test");snd("max")}
  else if(a==="vtest"){say("test");snd("max")}
  else if(a==="skipwin"){endScene()}
@@ -359,5 +359,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.da
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
 load();loadPlayers();loadCups();tvLoad();
+/* utroparen: hämta ropen i förväg och väck ljudet vid första trycket, annars missas det första ropet */
+document.addEventListener("click",function(){if(SETUP.voice&&SETUP.vl==="caller"){DartSound.unlock();DartCaller.load("tv/rost/")}},true);
 setupView();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
