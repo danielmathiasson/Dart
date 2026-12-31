@@ -6,16 +6,18 @@ function pById(id){return PLAYERS.filter(function(p){return p.id===id})[0]||null
 function pName(k,fb){var p=pById(k);return p?p.n:fb||k.slice(2)}
 function hName(m,i){return m.pid&&m.pid[i]?pName(m.pid[i],m.names[i]):m.names[i]}
 function av(p,n,cls){return '<span class="av '+(cls||"")+'" aria-hidden="true">'+(p&&p.img?'<img alt="" src="'+esc(p.img)+'">':esc((n||"?").trim().split(/\s+/).slice(0,2).map(function(w){return w[0]}).join("").toUpperCase()))+'</span>'}
+var ROBOT='<svg viewBox="0 0 24 24" class="rb"><path d="M12 3v3"/><rect x="5" y="6" width="14" height="11" rx="3"/><path d="M9 20.5h6M2.500 10.500v3M21.500 10.500v3"/><circle cx="9.300" cy="11.300" r="1.200" class="f"/><circle cx="14.700" cy="11.300" r="1.200" class="f"/></svg>'.replace(/(\.\d)00/g,"$1");
+function botAv(c){return '<span class="av bt '+(c||"")+'" aria-hidden="true">'+ROBOT+'</span>'}
 function show(h){app.innerHTML=h;scrollTo(0,0)}
 /* ---------- val av sparade spelare på startsidan ---------- */
 function savedChips(){
- var S=ST.compute(HIST,PLAYERS),inn=SETUP.names.map(ST.low),L=PLAYERS.filter(function(p){return inn.indexOf(ST.low(p.n))<0}),full=SETUP.names.length>=8&&!SETUP.names.some(ST.guest);
+ var S=ST.compute(HIST,PLAYERS),inn=SETUP.names.map(ST.low),L=PLAYERS.filter(function(p){return inn.indexOf(ST.low(p.n))<0}),cap=SETUP.bot?7:8,full=SETUP.names.length>=cap&&!SETUP.names.some(ST.guest);
  if(full)return "";
- return '<div class="chips">'+(SETUP.names.length<8?'<button data-a="add" class="new"><span>+ Ny</span></button>':"")+L.sort(function(a,b){return ((S[b.id]||{}).last||b.t||0)-((S[a.id]||{}).last||a.t||0)}).map(function(p){return '<button data-a="chip" data-v="'+esc(p.id)+'" aria-label="Lägg till '+esc(p.n)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>'}
+ return '<div class="chips">'+(SETUP.names.length<cap?'<button data-a="add" class="new"><span>+ Ny</span></button>':"")+(SETUP.bot?"":'<button data-a="addbot" class="new"><span>+ Dator</span></button>')+L.sort(function(a,b){return ((S[b.id]||{}).last||b.t||0)-((S[a.id]||{}).last||a.t||0)}).map(function(p){return '<button data-a="chip" data-v="'+esc(p.id)+'" aria-label="Lägg till '+esc(p.n)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>'}
 function chip(id){
  var p=pById(id),L=SETUP.names,i=L.map(ST.low).indexOf(ST.low(p.n));
  if(i>=0){if(L.length>1)L.splice(i,1);else L[0]=""}
- else{for(i=0;i<L.length&&!ST.guest(L[i]);i++);if(i>=8){toast("Högst åtta spelare");return}L[i]=p.n}
+ else{for(i=0;i<L.length&&!ST.guest(L[i]);i++);if(i>=(SETUP.bot?7:8)){toast("Högst åtta spelare");return}L[i]=p.n}
  save();setupView()}
 /* ---------- statistik ---------- */
 function gLab(h){return h.type==="x01"?h.start+(h.dbl?" dubbel ut":""):h.type==="cricket"?"Cricket":"Around the Clock"}
@@ -42,12 +44,15 @@ function playerView(){
  h+='<div class="ph1">'+av(p,n,"xl")+'<div><strong>'+esc(n)+'</strong>'+(s&&s.p?'<span>Ranking '+Math.round(s.elo)+'</span>':"")+'</div></div>';
  if(!s)h+='<p class="sub">Inga avslutade matcher än.</p>';
  else{
-  h+='<div class="tiles">'+tile(s.p,"Matcher")+tile(pct(s),"Vinst")+tile(dec(ST.avg(s)),"Snitt")+tile(s.co||"–","Högsta utgång")+tile(s.n180,"180")+tile(s.n140,"140+")+tile(s.n100,"100+")+tile(s.w,"Vinster")+tile(s.maxrun,"Vinster i rad")+'</div>';
+  h+='<div class="tiles">'+tile(s.all,"Matcher")+tile(pct(s),"Vinst")+tile(dec(ST.avg(s)),"Snitt")+tile(s.co||"–","Högsta utgång")+tile(s.n180,"180")+tile(s.n140,"140+")+tile(s.n100,"100+")+tile(s.w,"Vinster")+tile(s.maxrun,"Vinster i rad")+'</div>';
+  if(s.all>s.p)h+='<p class="sub note">Matcher ensam eller mot datorn räknas i snitt och rekord, men inte i vinster och ranking.</p>';
   h+='<h2>Utveckling</h2>'+segs("gm",GM,[["a","Snitt"],["w","Vinst%"]])+'<div id="gr">'+graph(s)+'</div>';
   var R=[];if(s.best!==null)R.push(["Bästa matchsnitt",dec(s.best)]);if(s.co)R.push(["Högsta utgång",s.co]);[301,501,701].forEach(function(x){if(s.bl[x])R.push(["Snabbaste leg i "+x,s.bl[x]+" pilar"])});if(s.m180)R.push(["Flest 180 i en match",s.m180]);if(s.maxrun>1)R.push(["Längsta vinstsvit",s.maxrun+" matcher"]);if(s.mpr!==null)R.push(["Bästa Cricket-match",dec(s.mpr)+" märken per omgång"]);
   if(R.length)h+='<h2>Personliga rekord</h2><div class="recs">'+R.map(function(r){return '<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join("")+'</div>';
   var O=ST.opponents(HIST,PK);
   if(O.length)h+='<h2>Inbördes möten</h2>'+O.map(function(o){var nm=S[o.k].n;return '<button class="vsr" data-a="vs" data-v="'+esc(o.k)+'">'+av(pById(o.k),nm)+'<span class="ell">'+esc(nm)+'</span><b>'+o.r.w.join("–")+'</b><i class="'+(o.r.w[0]>o.r.w[1]?"up":o.r.w[0]<o.r.w[1]?"dn2":"")+'">'+(o.r.w[0]>o.r.w[1]?"Leder":o.r.w[0]<o.r.w[1]?"Ligger under":"Lika")+'</i></button>'}).join("");
+  var VB=["1","2","3","4","5","a"].filter(function(k){return s.vb[k]});
+  if(VB.length)h+='<h2>Mot datorn</h2><div class="recs">'+VB.map(function(k){return '<div><span>'+DartBot.name(k==="a"?k:+k)+(k==="a"?" (anpassad)":"")+'</span><b>'+s.vb[k].join("–")+'</b></div>'}).join("")+'</div>';
   h+='<h2>Senaste matcher</h2>'+HIST.filter(function(m){return m.names.some(function(_,i){return ST.key(m,i)===PK})}).slice(-10).reverse().map(matchCard).join("")}
  app.innerHTML=h}
 /* Graf: punkter = matcher, linje = rullande snitt över fem matcher (eller rakt genom punkterna när de är få). */

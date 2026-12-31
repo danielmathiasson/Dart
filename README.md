@@ -7,6 +7,7 @@ Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 - `js/store.js` – all lagring. Samma nyckel (`dart-v1`) sedan första versionen; fält läggs till, tas aldrig bort.
 - `js/voice.js` – kommentatorns repliker (sv, en) och val av röst
 - `js/sound.js` – ljudeffekter, skapas i stunden utan ljudfiler
+- `js/bot.js` – datormotståndaren (nivåer kalibreras med `node tests/kalibrera.js`)
 - `js/stats.js` – statistik, ranking, inbördes möten, inläsning av säkerhetskopia. Ingen DOM.
 - `js/players.js` – vyer för spelare och statistik
 - `js/app.js` – vyer och knappar
@@ -17,7 +18,7 @@ Test: `node --test tests/*.test.js`
 ## Etapper
 1. Spelupplevelse och säker datagrund – klar (2.0.0)
 2. Spelarprofiler och statistik – klar (2.1.0)
-3. Spela mot datorn
+3. Spela mot datorn – klar (2.5.0)
 4. Språk (sv, en, de)
 5. Turnering
 6. TV-läge

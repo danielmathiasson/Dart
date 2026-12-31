@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Räkna ner från startpoängen till exakt noll."},
  {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
  {id:"clock",name:"Clock",desc:"Around the Clock: träffa 1 till 20 i ordning och sist Bull."}];
-var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:false,wake:true},G=null,KP="",MULT=1;
+var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -13,7 +13,7 @@ function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="
 /* ---------- setup ---------- */
 function opt(l,a,cur,L){return '<div class="opt"><span>'+l+'</span><div class="seg">'+L.map(function(x){return '<button data-a="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'"'+(x[2]?' aria-label="'+x[2]+'"':"")+'>'+x[1]+'</button>'}).join("")+'</div></div>'}
 function bo(L,u){return L.map(function(n){return [n,n,"Bäst av "+n+" "+u]})}
-function leave(){PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}}
+function leave(){PLAY=false;clearTimeout(BT);wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}}
 /* ---------- menyraden längst ner (döljs under match) ---------- */
 var NAV=[["home","Spela",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/>'],
  ["admin","Spelare",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>'],
@@ -27,11 +27,17 @@ function setupView(){
  h+='<section class="card"><h2>Match</h2><div class="seg gm">'+GAMES.map(function(g){return '<button data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'">'+g.name+'</button>'}).join("")+'</div><p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
  if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
  h+=opt(SETUP.sets>1?"Leg per set":"Leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p></section>';
- h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1?'<button data-a="delall">Ta bort alla</button>':"")+'</div>';
+ h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1||SETUP.bot?'<button data-a="delall">Ta bort alla</button>':"")+'</div>';
  SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1||!g?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">✕</button>':"")+'</div>'});
- h+=savedChips()+'</section>';
+ h+=botRow()+savedChips()+'</section>';
  h+='<div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
  leave();nav("home");app.innerHTML=h}
+/* datorn är alltid sist i listan; nivå 1–5 eller "a" (anpassad) */
+function botPlan(){var L=SETUP.names.filter(function(n){return !ST.guest(n)}),S=ST.compute(HIST,PLAYERS),R=L.map(function(n){var p=ST.byName(PLAYERS,n),s=p&&S[p.id];return DartBot.adapt(s?s.ser.map(function(x){return {a:x.a,w:x.b}}):[])}),K=R.filter(function(r){return r.known}),U=K.length?K:R;
+ return {avg:U.length?U.reduce(function(a,r){return a+r.avg},0)/U.length:DartBot.adapt([]).avg,known:K.length>0,who:L}}
+function botRow(){
+ var b=SETUP.bot;if(!b)return "";var p=b==="a"?botPlan():null,d=p?(p.known?"Snitt runt "+Math.round(p.avg)+", anpassat efter "+(p.who.length===1?p.who[0]+"s":"era")+" senaste matcher.":"Börjar lätt och anpassar sig när ni har spelat 301, 501 eller 701."):"Snitt runt "+DartBot.LEVELS[b].avg+" per tre pilar.";
+ return '<div class="bot"><div class="pl">'+botAv()+'<strong>'+DartBot.name(b)+'</strong><button data-a="delbot" aria-label="Ta bort datorn från matchen">✕</button></div>'+opt("Nivå","bot",b,[1,2,3,4,5].map(function(n){return [n,n,DartBot.name(n)]}).concat([["a","Auto","Anpassad nivå"]]))+'<p class="sub">'+esc(d)+'</p></div>'}
 /* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
 function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
 function settingsView(){
@@ -43,16 +49,17 @@ function settingsView(){
  leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
-function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
+function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});botReset();E.undo(G);while(isBot(G.cur)&&G.hist.length)E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
 function newGame(first,wins){
- var names=SETUP.names.map(function(n,i){return (n||"").trim()||"Spelare "+(i+1)});
+ var names=SETUP.names.map(function(n,i){return (n||"").trim()||"Spelare "+(i+1)}),lv=SETUP.bot,hn=names.length;
+ if(lv)names.push(DartBot.name(lv));
  if(names.some(function(n,i){return names.map(ST.low).indexOf(ST.low(n))!==i})){toast("Två spelare kan inte ha samma namn");return}
- var np=PLAYERS.length,pid=names.map(function(n){var p=ST.ensure(PLAYERS,HIST,n);return p?p.id:null});if(PLAYERS.length>np)savePlayers();
+ var np=PLAYERS.length,pid=names.map(function(n,i){if(i>=hn)return "bot:"+lv;var p=ST.ensure(PLAYERS,HIST,n);return p?p.id:null});if(PLAYERS.length>np)savePlayers();
  var same=G&&G.names&&G.names.join("|")===names.join("|")&&G.type===SETUP.game;
- G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});G.pid=pid;
+ G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});G.pid=pid;if(lv)G.bot=names.map(function(_,i){return i<hn?null:DartBot.make(lv,lv==="a"?botPlan().avg:0)});botReset();
  KP="";MULT=1;save();render();}
 /* Tar emot händelsen från spelmotorn och sköter allt som syns och hörs. */
-function after(ev,dart){
+function after(ev,dart,bot){
  clearFx();
  if(ev.ev==="reject"){toast(ev.msg||"Den poängen går inte att få");return}
  MULT=1;if(ev.ev!=="dart")KP="";
@@ -62,11 +69,11 @@ function after(ev,dart){
  if(ev.ev==="leg"){fx("leg","Leg!",nm+legScore(G.legs),dart||(G.type==="clock"?{n:25,m:2}:null));say("leg",nm)}
  else if(ev.ev==="set"){fx("leg","Set!",nm+legScore(G.sets),dart||(G.type==="clock"?{n:25,m:2}:null));say("set",nm)}
  else if(ev.ev==="bust"){toast("Bust! Poängen står kvar");say("bust",null,null,nextLeft())}
- else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"180!":String(ev.total),ev.total===180?"Maximum!":nm,{n:20,m:3});say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
- else if(ev.ev==="next")toast("Nästa: "+G.names[G.cur]);
+ else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",ev.total===180?"180!":String(ev.total),ev.total===180?"Maximum!":nm,{n:20,m:3});if(!(bot&&ev.total<100&&isBot(G.cur)))say(ev.total===180?"max":ev.total>=100?"hi":ev.total?"score":"zero",ev.total,null,nextLeft())}
+ else if(ev.ev==="next"&&!isBot(G.cur))toast("Nästa: "+G.names[G.cur]);
  /* enskild fullträff: visas om inte omgången, legget eller matchen redan firas */
  var hit=dart&&(dart.n===20&&dart.m===3?"t20":dart.n===25&&dart.m===2?"bull":"");
- if(hit&&(ev.ev==="dart"||ev.ev==="next"||(ev.ev==="score"&&ev.total<100))){
+ if(hit&&!bot&&(ev.ev==="dart"||ev.ev==="next"||(ev.ev==="score"&&ev.total<100))){
   var two=hit==="t20"&&G.tn.length===2&&E.turnSum(G)===120;
   fx(hit,hit==="t20"?"Trippel 20!":"Bullseye!",two?"En till för 180!":"",dart);if(ev.ev!=="score")say(two?"t20x2":hit)}}
 /* "Anna, 40 kvar" när nästa spelare har chans att gå ut */
@@ -86,8 +93,32 @@ function askEnd(next){
  var pos=G.fmt.sets>1?"Ställning i set: "+G.sets.join("–")+". ":G.fmt.legs>1?"Ställning i leg: "+G.legs.join("–")+". ":"";
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Avsluta pågående match?</div><p>'+esc(G.names.join(" · "))+'<br>'+pos+'Matchen sparas inte i historiken.</p><button class="btn dng" data-a="'+(next||"endyes")+'">'+(next?"Avsluta och starta ny":"Ja, avsluta")+'</button><button class="btn sec" data-a="'+(next?"resume":"cclose")+'">Fortsätt spela</button></div>'}
 function gp(i){return pById(G.pid&&G.pid[i])}
-function mini(i){var p=gp(i);return p&&p.img?av(p,p.n,"mi"):""}
+function mini(i){if(isBot(i))return botAv("mi");var p=gp(i);return p&&p.img?av(p,p.n,"mi"):""}
 function cards(f){return '<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+'"><div class="n">'+mini(i)+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>'}
+/* ---------- datorns tur: ett kast i taget visas på tavlan innan det räknas ---------- */
+var BT=null,BP=null,BX=[],BFAST=false;
+function isBot(i){return !!(G&&G.bot&&G.bot[i])}
+function botReset(){clearTimeout(BT);BT=null;BP=null;BX=[];BFAST=false}
+function botSched(){clearTimeout(BT);BT=null;if(!PLAY||!G||G.over||!isBot(G.cur))return;BT=setTimeout(botStep,BFAST?60:BP?800:BX.length&&BX.length<3?450:900)}
+function botStep(){
+ BT=null;if(!PLAY||!G||G.over||!isBot(G.cur))return;
+ if(!ov.hidden||document.getElementById("fx")||document.visibilityState==="hidden"){BT=setTimeout(botStep,300);return} /* vänta in dialoger och firanden */
+ if(!BP){if((G.type==="x01"?G.tn.length:G.darts)===0)BX=[];BP=DartBot.toss(G,G.bot[G.cur]);BX.push(BP);snd("dart");render();return}
+ var h=BP;BP=null;var ev=DartBot.apply(G,h);if(!isBot(G.cur)||ev.ev==="leg"||ev.ev==="set"){BX=[];BFAST=false}
+ after(ev,{n:h.n,m:h.m},true)}
+function botPanel(){
+ var last=BX[BX.length-1];
+ return '<div class="disp ds">'+[0,1,2].map(function(i){var d=BX[i];return '<i class="'+(d?"on":i===BX.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+(G.type==="x01"?'<b>'+BX.reduce(function(a,d){return a+E.dartVal(d)},0)+'</b>':"")+'</div>'
+ +'<div class="bb">'+boardSvg(BX)+'</div><div class="row okr"><span class="bw">'+esc(G.names[G.cur])+(last&&BP?": "+E.dartLab(last):" kastar …")+'</span><button class="btn sec sm" data-a="botfast"'+(BFAST?" disabled":"")+'>Hoppa över</button></div>'}
+/* hela tavlan med pilarna där de faktiskt tog (mm från mitten) */
+function boardSvg(P){
+ function pt(r,a){a*=Math.PI/180;return (r*Math.sin(a)).toFixed(1)+","+(-r*Math.cos(a)).toFixed(1)}
+ function w(r1,r2,a,c){return '<path d="M'+pt(r2,a-9)+" A"+r2+","+r2+" 0 0 1 "+pt(r2,a+9)+" L"+pt(r1,a+9)+" A"+r1+","+r1+" 0 0 0 "+pt(r1,a-9)+'Z" fill="'+c+'"/>'}
+ var h='<circle r="205" fill="#0b0f0d"/>';
+ [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5].forEach(function(n,i){var a=i*18,k=i%2===0,s=k?"#151a17":"#eadfc2",r=k?"#d83a3f":"#2fa56a",q=pt(187,a).split(",");h+=w(15.9,99,a,s)+w(99,107,a,r)+w(107,162,a,s)+w(162,170,a,r)+'<text x="'+q[0]+'" y="'+(+q[1]+8)+'" text-anchor="middle" font-size="23" font-weight="800" fill="#93A79C">'+n+'</text>'});
+ h+='<circle r="15.9" fill="#2fa56a"/><circle r="6.35" fill="#d83a3f"/>';
+ P.forEach(function(p,i){var r=Math.sqrt(p.x*p.x+p.y*p.y),k=r>200?200/r:1,x=(p.x*k).toFixed(1),y=(p.y*k).toFixed(1),nw=i===P.length-1&&BP;h+='<g class="'+(nw?"bm nw":"bm")+'" transform="translate('+x+' '+y+')"><g><circle r="11" fill="#F5B83D" stroke="#0E1512" stroke-width="4"/><circle r="3" fill="#0E1512"/></g></g>'});
+ return '<svg viewBox="-207 -207 414 414" role="img" aria-label="Tavla med '+P.length+' pilar">'+h+'</svg>'}
 /* ---------- X01 ---------- */
 function x01Submit(){
  var t=KP===""?0:+KP,p=G.p[G.cur],k=t===p.rem?E.outDarts(t,G.dbl):[];
@@ -104,6 +135,7 @@ function x01View(){
  h+=cards(function(p,i,cur){
   var rem=cur?p.rem-sum:p.rem,co=cur?E.checkout(rem,left,G.dbl):null;
   return '<div class="big">'+rem+'</div><div class="st">'+legTag(i)+'Snitt '+dec(E.avg(G.st[i]))+'<br>Senast '+(p.last==null?"–":p.last)+'</div><div class="co">'+(co?'<span class="vh">Utgång: </span>'+co:"&nbsp;")+'</div>'});
+ if(isBot(G.cur)&&!G.over){app.innerHTML=h+botPanel();return}
  h+='<div class="ent">'+[["total","Hel omgång"],["dart","Pil för pil"]].map(function(m){return '<button data-a="entry" data-v="'+m[0]+'" aria-pressed="'+(D===(m[0]==="dart"))+'">'+m[1]+'</button>'}).join("")+'</div>';
  if(D){
   h+='<div class="disp ds">'+[0,1,2].map(function(i){var d=G.tn[i];return '<i class="'+(d?"on":i===G.tn.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+'<b>'+sum+'</b></div>';
@@ -125,7 +157,7 @@ function cricketView(){
  CN.forEach(function(n){
   var allClosed=G.p.every(function(q){return q.m[n]>=3});
   h+='<tr><td class="t">'+(n===25?"B":n)+'</td>'+G.p.map(function(p,i){var m=p.m[n];return '<td class="'+(m>=3?"cl":"x")+(i===G.cur?" cur":"")+'" style="'+(allClosed?"opacity:.45":"")+'">'+["·","/","✕","⊗"][m]+'</td>'}).join("")+'</tr>'});
- h+='</table>';
+ h+='</table>';if(isBot(G.cur)&&!G.over){app.innerHTML=h+botPanel();return}
  h+='<div class="dn"><span>'+esc(G.names[G.cur])+'</span> · pil <b>'+(G.darts+1)+'</b> av 3<button class="btn sec sm" data-a="endturn">Nästa spelare</button></div>';
  h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
  h+='<div class="tgt">'+CN.map(function(n){var off=n===25&&MULT===3;return '<button data-a="ct" data-v="'+n+'"'+(off?' class="off" disabled':'')+'>'+(n===25?"Bull":n)+'</button>'}).join("")+'<button class="miss" data-a="ct" data-v="0">Miss</button></div>';
@@ -135,6 +167,7 @@ function clockLab(t){return t===21?"Bull":String(t)}
 function clockView(){
  var h=topBar("Around the Clock")+winsLine();
  h+=cards(function(p,i){return '<div class="big">'+clockLab(p.t)+'</div><div class="st">'+legTag(i)+'Träffar '+p.h+'</div><div class="prog"><i style="width:'+Math.min(100,(p.t-1)/21*100)+'%"></i></div>'});
+ if(isBot(G.cur)&&!G.over){app.innerHTML=h+botPanel();return}
  var p=G.p[G.cur];
  h+='<div class="dn"><span>'+esc(G.names[G.cur])+'</span> · pil <b>'+(G.darts+1)+'</b> av 3 · sikta på <b>'+clockLab(p.t)+'</b><button class="btn sec sm" data-a="endturn">Nästa spelare</button></div>';
  h+='<div class="hit"><button data-a="hit">Träff</button><button class="m" data-a="miss">Miss</button></div>';
@@ -148,7 +181,7 @@ function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
  return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">Avsluta</button></div>'}
 function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
 function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");if(!was){scrollTo(0,0);}PLAY=!G.over;wake();
- if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView()}
+ if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView();botSched()}
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
 /* ---------- skärm, röst och animation ---------- */
@@ -259,9 +292,13 @@ document.addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.a,v=b.dataset.v;
  if(a==="game"){SETUP.game=v;save();setupView()}
  else if(a==="start"){SETUP.start=+v;save();setupView()}
+ else if(a==="addbot"){SETUP.bot=SETUP.lastBot||2;while(SETUP.names.length>1&&ST.guest(SETUP.names[SETUP.names.length-1]))SETUP.names.pop();if(SETUP.names.length>7){SETUP.bot=0;toast("Högst åtta spelare")}save();setupView()}
+ else if(a==="delbot"){SETUP.bot=0;save();setupView()}
+ else if(a==="bot"){SETUP.bot=SETUP.lastBot=v==="a"?v:+v;save();setupView()}
+ else if(a==="botfast"){BFAST=true;botSched()}
  else if(a==="add"){SETUP.names.push("");save();setupView();var ins=document.querySelectorAll("input[data-a=name]");if(ins.length)ins[ins.length-1].focus()}
  else if(a==="del"){SETUP.names.splice(+b.dataset.i,1);if(!SETUP.names.length)SETUP.names=[""];save();setupView()}
- else if(a==="delall"){SETUP.names=[""];save();setupView()}
+ else if(a==="delall"){SETUP.names=[""];SETUP.bot=0;save();setupView()}
  else if(a==="start-game"){if(G&&!G.over)askEnd("startyes");else newGame()}
  else if(a==="startyes"){ov.hidden=true;newGame()}
  else if(a==="vl"){SETUP.vl=v;save();settingsView();say("test");snd("max")}
@@ -279,7 +316,7 @@ document.addEventListener("click",function(e){
  else if(a==="endyes"){ov.hidden=true;G=null;KP="";save();setupView()}
  else if(a==="menu"){ov.hidden=true;if(G&&!G.over){setupView()}else{G=null;save();setupView()}}
  else if(a==="rematch"){ov.hidden=true;clearFx();var w=G.wins,nm=G.names,st=G.start,db=G.dbl,ty=G.type,first=(G.win+1)%nm.length;SETUP.legs=G.fmt.legs;SETUP.sets=G.fmt.sets;
-  SETUP.game=ty;SETUP.start=st;SETUP.dbl=db;SETUP.names=nm.slice();newGame(first,w)}
+  SETUP.game=ty;SETUP.start=st;SETUP.dbl=db;SETUP.names=nm.filter(function(_,i){return !isBot(i)});SETUP.bot=G.bot?G.bot.filter(Boolean)[0].l:0;newGame(first,w)}
  else if(a==="undo"){undo()}
  else if(a==="k"){if(KP.length<3){KP=(KP==="0"?"":KP)+v;render()}}
  else if(a==="q"){KP=v;render()}

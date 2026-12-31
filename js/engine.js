@@ -28,6 +28,8 @@ var OUT={d:buildOuts(true),s:buildOuts(false)};
 function checkout(rem,darts,dbl){
   if(darts===undefined)darts=3;if(dbl===undefined)dbl=true;
   var t=OUT[dbl?"d":"s"][darts],x=t&&t[rem];return x?x.l.join(" "):null}
+/* hur svår den bästa utgången är; oändligt om ingen finns */
+function outCost(rem,darts,dbl){var x=OUT[dbl?"d":"s"][darts][rem];return x?x.c:Infinity}
 function outDarts(total,dbl){return [1,2,3].filter(function(k){return exact(total,k,dbl)})}
 var EX={};
 function exact(total,k,dbl){ /* går det att checka ut total på exakt k pilar? (miss räknas som 0) */
@@ -127,7 +129,7 @@ function upgradeGame(g){
   g.hist=(g.hist||[]).map(function(s){var o=fill(JSON.parse(s));o.wins=g.wins;return JSON.stringify(o)});
   return g}
 
-var api={CN:CN,need:need,clone:clone,checkout:checkout,outDarts:outDarts,possible:possible,dartVal:dartVal,dartLab:dartLab,turnSum:turnSum,
+var api={CN:CN,need:need,clone:clone,checkout:checkout,outCost:outCost,outDarts:outDarts,possible:possible,dartVal:dartVal,dartLab:dartLab,turnSum:turnSum,
   create:create,snap:snap,undo:undo,submitTotal:submitTotal,throwDart:throwDart,cricketDart:cricketDart,clockHit:clockHit,endTurn:endTurn,avg:avg,upgradeGame:upgradeGame};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Engine=api;
 })(typeof self!=="undefined"?self:this);
