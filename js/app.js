@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301 / 501 / 701",desc:"Räkna ner från startpoängen till exakt noll."},
  {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
  {id:"clock",name:"Around the Clock",desc:"Träffa 1 till 20 i ordning och sist Bull."}];
-var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",vu:{},snd:true,wake:true},G=null,KP="",MULT=1;
+var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:true,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -26,11 +26,9 @@ function setupView(){
  if(SETUP.names.length<8)h+='<button class="btn sec" data-a="add">+ Lägg till spelare</button>';
  h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Scoreboard och historik'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
  h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
- if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svensk kommentator"],["en","Engelsk caller"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+voiceList()+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. Prova gärna Engelsk caller.</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Ljudeffekter<small>Pilar som slår i tavlan och fanfar vid vinst.</small></span></label>';
+ if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svenska"],["en","Engelska"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Ljudeffekter<small>Pilar som slår i tavlan och fanfar vid vinst.</small></span></label>';
  h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
  PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}app.innerHTML=h}
-function voiceList(){var V=DartVoice.list(SETUP.vl),cur=(SETUP.vu||{})[SETUP.vl]||"";if(V.length<2)return "";
- return '<select class="vs" data-a="vu" aria-label="Röst"><option value="">Röst: automatisk</option>'+V.map(function(v){return '<option value="'+esc(v.voiceURI)+'"'+(v.voiceURI===cur?" selected":"")+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>'}).join("")+'</select>'}
 function boSeg(a,cur,L){return '<div class="seg">'+L.map(function(n){return '<button data-a="'+a+'" data-v="'+n+'" aria-pressed="'+(cur===n)+'" style="min-width:52px" aria-label="Bäst av '+n+(a==="legs"?" leg":" set")+'">'+n+'</button>'}).join("")+'</div>'}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
@@ -145,7 +143,7 @@ function wake(){
  if(want&&!WL&&!WLP){WLP=true;navigator.wakeLock.request("screen").then(function(l){WLP=false;WL=l;l.addEventListener("release",function(){if(WL===l)WL=null});if(!PLAY||!SETUP.wake)wake()}).catch(function(){WLP=false})}
  else if(!(PLAY&&SETUP.wake)&&WL){var l=WL;WL=null;l.release().catch(function(){})}}
 document.addEventListener("visibilitychange",wake);
-function say(key,a,b,more){if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(SETUP.vl,key,a,b).concat(more||[]),(SETUP.vu||{})[SETUP.vl])}
+function say(key,a,b,more){if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(SETUP.vl,key,a,b).concat(more||[]))}
 function snd(k){if(SETUP.voice&&SETUP.snd)DartSound.play(k)}
 var fxT=null;
 function clearFx(){clearTimeout(fxT);SCENEEND=null;["#fx",".toast"].forEach(function(q){var o=document.querySelector(q);if(o)o.remove()})}
@@ -309,7 +307,6 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.da
  else if(t.dataset&&t.dataset.a==="useset"){SETUP.sets=t.checked?3:1;if(t.checked&&SETUP.legs===1)SETUP.legs=3;save();setupView()}
  else if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();setupView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
- else if(t.dataset&&t.dataset.a==="vu"){SETUP.vu=SETUP.vu||{};SETUP.vu[SETUP.vl]=t.value;save();setupView();say("test");snd("max")}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
 document.addEventListener("focusin",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"&&/^Spelare \d+$/.test(t.value)){t.value="";SETUP.names[+t.dataset.i]="";save()}});
 load();
