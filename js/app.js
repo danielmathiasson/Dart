@@ -21,10 +21,10 @@ function setupView(){
  h+='<h2>Matchlängd</h2><p class="sub">Bäst av antal leg'+(SETUP.sets>1?" per set":"")+'</p>'+boSeg("legs",SETUP.legs,[1,3,5,7,9])+'<label class="tg"><input type="checkbox" data-a="useset"'+(SETUP.sets>1?" checked":"")+'><span>Spela i set<small>'+(SETUP.sets>1?"Varje set avgörs i bäst av "+SETUP.legs+" leg.":"Flera leg blir ett set, och flera set en match.")+'</small></span></label>';
  if(SETUP.sets>1)h+='<p class="sub" style="margin-top:10px">Bäst av antal set</p>'+boSeg("sets",SETUP.sets,[3,5,7,9]);
  h+='<p class="sub" style="margin:8px 0 0">'+fmtText(SETUP)+'</p>';
- h+='<h2>Spelare</h2>';
+ h+='<h2>Spelare</h2>'+savedChips();
  SETUP.names.forEach(function(n,i){h+='<div class="pl"><input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(/^Spelare \d+$/.test(n)?"":n)+'" aria-label="Namn spelare '+(i+1)+'">'+(SETUP.names.length>1?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort spelare">✕</button>':"")+'</div>'});
  if(SETUP.names.length<8)h+='<button class="btn sec" data-a="add">+ Lägg till spelare</button>';
- h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Scoreboard och historik'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
+ h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Statistik och spelare'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
  h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
  if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svenska"],["en","Engelska"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Ljudeffekter<small>Pilar som slår i tavlan och fanfar vid vinst.</small></span></label>';
  h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
@@ -35,8 +35,10 @@ function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.ne
 function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
 function newGame(first,wins){
  var names=SETUP.names.map(function(n,i){return (n||"").trim()||"Spelare "+(i+1)});
+ if(names.some(function(n,i){return names.map(ST.low).indexOf(ST.low(n))!==i})){toast("Två spelare kan inte ha samma namn");return}
+ var np=PLAYERS.length,pid=names.map(function(n){var p=ST.ensure(PLAYERS,HIST,n);return p?p.id:null});if(PLAYERS.length>np)savePlayers();
  var same=G&&G.names&&G.names.join("|")===names.join("|")&&G.type===SETUP.game;
- G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});
+ G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});G.pid=pid;
  KP="";MULT=1;save();render();}
 /* Tar emot händelsen från spelmotorn och sköter allt som syns och hörs. */
 function after(ev,dart){
@@ -60,7 +62,7 @@ function after(ev,dart){
 function nextLeft(){var r=G.p[G.cur].rem;return G.p.length>1&&E.checkout(r,3,G.dbl)?DartVoice.line(SETUP.vl,"left",G.names[G.cur],r):[]}
 function legScore(a){return a.length===2?" · "+a.join("–"):""}
 function record(){G.hid="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
- HIST.push({id:G.hid,t:Date.now(),type:G.type,start:G.start,dbl:G.dbl,names:G.names.slice(),win:G.win,fmt:G.fmt,legs:G.legs.slice(),sets:G.sets.slice(),st:E.clone(G.st)})}
+ HIST.push({id:G.hid,t:Date.now(),type:G.type,start:G.start,dbl:G.dbl,names:G.names.slice(),pid:(G.pid||G.names.map(function(n){var p=ST.byName(PLAYERS,n);return p?p.id:null})).slice(),win:G.win,fmt:G.fmt,legs:G.legs.slice(),sets:G.sets.slice(),st:E.clone(G.st)})}
 function result(m){if(!m.fmt)return "";var a=m.fmt.sets>1?m.sets:m.fmt.legs>1?m.legs:null;return a?a.join("–"):""}
 function dec(x){return x==null?"–":x.toFixed(1).replace(".",",")}
 function showWin(){
@@ -72,7 +74,9 @@ function askEnd(next){
  clearFx();
  var pos=G.fmt.sets>1?"Ställning i set: "+G.sets.join("–")+". ":G.fmt.legs>1?"Ställning i leg: "+G.legs.join("–")+". ":"";
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Avsluta pågående match?</div><p>'+esc(G.names.join(" · "))+'<br>'+pos+'Matchen sparas inte i historiken.</p><button class="btn dng" data-a="'+(next||"endyes")+'">'+(next?"Avsluta och starta ny":"Ja, avsluta")+'</button><button class="btn sec" data-a="'+(next?"resume":"cclose")+'">Fortsätt spela</button></div>'}
-function cards(f){return '<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>'}
+function gp(i){return pById(G.pid&&G.pid[i])}
+function mini(i){var p=gp(i);return p&&p.img?av(p,p.n,"mi"):""}
+function cards(f){return '<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+'"><div class="n">'+mini(i)+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>'}
 /* ---------- X01 ---------- */
 function x01Submit(){
  var t=KP===""?0:+KP,p=G.p[G.cur],k=t===p.rem?E.outDarts(t,G.dbl):[];
@@ -173,13 +177,15 @@ function fx(kind,big,small,hit){
   d.innerHTML=(kind==="max"?rain(40,.7):"")+'<div class="scn"><div class="rays"></div>'+sparks(22)+'<div class="brd">'+hitBoard(hit,k)+'</div><div class="shk"></div><div class="ttl"><b>'+esc(big)+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>'}
  document.body.appendChild(d);buzz(kind==="max"?[0,280,60,140,60,140,90]:kind==="hi"?0:[0,280,60]);fxT=setTimeout(clearFx,ms)}
 function buzz(p){try{if(p&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+/* vinnarens bild i pokalen om det finns en */
+function cup(p){return p&&p.img?CUP.replace(/<circle.*(?=<\/svg>)/,'<clipPath id="cc"><circle cx="60" cy="40" r="23"/></clipPath><image href="'+esc(p.img)+'" x="37" y="17" width="46" height="46" clip-path="url(#cc)"/><circle cx="60" cy="40" r="23" fill="none" stroke="#0E1512" stroke-width="2.5"/>'):CUP}
 /* Matchvinst: hela skärmen. Pilen/pilarna slår in, pokalen kliver fram, namnet smäller upp, sedan resultatet. Ett tryck hoppar vidare. */
 function winScene(hit){
  clearFx();snd("win");var d=document.createElement("button"),nm=G.names[G.win],k=hit?1:3,res=G.names.length===2?result(G):"",h="",i;
  d.id="fx";d.className="win";d.type="button";d.dataset.a="skipwin";d.setAttribute("aria-label",nm+" vinner matchen. Tryck för att fortsätta.");
  d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.2+"s");
  for(i=0;i<56;i++){var L=i%2;h+='<em style="'+(L?"left":"right")+':-12px;background:'+COL[i%4]+';--x:'+Math.round((L?1:-1)*rnd(40,330))+'px;--y:'+Math.round(-rnd(260,640))+'px;--r:'+Math.round(rnd(-700,700))+'deg;animation-delay:calc(var(--hit) + '+rnd(.75,1.35).toFixed(2)+'s)"></em>'}
- d.innerHTML='<div class="flash"></div><div class="scn"><div class="rays"></div>'+sparks(26)+'<div class="brd">'+hitBoard(hit,k)+'</div><div class="shk"></div><div class="cup">'+CUP+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner!</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
+ d.innerHTML='<div class="flash"></div><div class="scn"><div class="rays"></div>'+sparks(26)+'<div class="brd">'+hitBoard(hit,k)+'</div><div class="shk"></div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong>Vinner!</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">Tryck för att fortsätta</small>';
  document.body.appendChild(d);buzz([0,280,80,120,80,120,200]);SCENEEND=showWin;fxT=setTimeout(endScene,4600)}
 var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
 /* ---------- calculator ---------- */
@@ -199,22 +205,6 @@ function calcKey(k){
  else if(/[0-9]/.test(k)){if(CALC.length<24)CALC+=k}
  else{var o=k==="−"?"-":k;if(!CALC)return;if(isOp)CALC=CALC.slice(0,-1)+o;else CALC+=o}
  calcView()}
-/* ---------- scoreboard ---------- */
-function gLab(h){return h.type==="x01"?h.start+(h.dbl?" dubbel ut":""):h.type==="cricket"?"Cricket":"Around the Clock"}
-function statsView(){
- var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S={};
- L.forEach(function(h){h.names.forEach(function(n,i){var k=n.trim().toLowerCase(),s=S[k]||(S[k]={n:n,p:0,w:0});s.n=n;s.p++;if(i===h.win)s.w++})});
- var R=Object.keys(S).map(function(k){return S[k]}).sort(function(a,b){return b.w-a.w||(b.w/b.p)-(a.w/a.p)||b.p-a.p||(a.n.toLowerCase()<b.n.toLowerCase()?-1:1)});
- var h='<div class="bar"><button class="btn sec sm" data-a="statsback">‹ Meny</button><b>Scoreboard</b><span style="width:70px"></span></div>';
- h+='<div class="seg" style="margin-bottom:10px">'+[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]].map(function(f){return '<button data-a="sf" data-v="'+f[0]+'" aria-pressed="'+(SF===f[0])+'" style="font-size:14px;min-width:60px">'+f[1]+'</button>'}).join("")+'</div>';
- if(!L.length)h+='<div class="pc"><div class="st" style="grid-column:1/-1">Inga avslutade matcher än. Spela klart en match så dyker den upp här.</div></div>';
- else{
-  h+='<table class="sb"><tr><th></th><th>Spelare</th><th>Spelade</th><th>Vinster</th><th>Vinst%</th></tr>'+R.map(function(s,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td class="nm">'+esc(s.n)+'</td><td>'+s.p+'</td><td><b>'+s.w+'</b></td><td>'+Math.round(s.w/s.p*100)+'%</td></tr>'}).join("")+'</table>';
-  h+='<h2>Historik</h2>'+L.slice().reverse().slice(0,100).map(function(m){
-   var d=new Date(m.t),ds=d.toLocaleDateString("sv-SE",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
-   return '<div class="pc"><div class="n">🏆 '+esc(m.names[m.win])+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+esc(m.names.join(" · "))+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+ds+'</div></div>'}).join("");
-  h+='<div style="height:8px"></div><button class="btn sec" data-a="clearhist">Rensa historik</button>'}
- app.innerHTML=h}
 /* ---------- photo ---------- */
 var SAMPLE=null,PH=null,PAB=null;
 (async function(){try{if(typeof claude==="undefined"||!claude.use)return;var s=await claude.use("sample");if(!s)return;var l=await s.limits();if(l&&l.images){SAMPLE=s;if(G&&!G.over&&G.type==="x01")render()}}catch(e){}})();
@@ -281,10 +271,10 @@ document.addEventListener("click",function(e){
  else if(a==="q"){KP=v;render()}
  else if(a==="kc"){KP="";render()}
  else if(a==="kb"){KP=KP.slice(0,-1);render()}
- else if(a==="stats"){SF="alla";statsView()}
- else if(a==="statsback"){setupView()}
+ else if(a==="stats"){SF="alla";statsView();scrollTo(0,0)}
+ else if(a==="statsback"){setupView();scrollTo(0,0)}
  else if(a==="sf"){SF=v;statsView()}
- else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Rensa historik?</div><p>Alla sparade matcher och hela scoreboarden tas bort. Det går inte att ångra.</p><button class="btn dng" data-a="clearyes">Ja, rensa</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'}
+ else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Rensa historik?</div><p>Alla sparade matcher och all statistik tas bort. Spelarna finns kvar. Det går inte att ångra.</p><button class="btn dng" data-a="clearyes">Ja, rensa</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'}
  else if(a==="clearyes"){HIST=[];ov.hidden=true;save();statsView()}
   else if(a==="photo"){document.getElementById("pf").click()}
  else if(a==="pclose"){if(PAB)PAB.abort();PH=null;ov.hidden=true}
@@ -309,6 +299,6 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.da
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
 document.addEventListener("focusin",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"&&/^Spelare \d+$/.test(t.value)){t.value="";SETUP.names[+t.dataset.i]="";save()}});
-load();
+load();loadPlayers();
 setupView();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
