@@ -27,5 +27,6 @@ Test: `node --test tests/*.test.js`
 3. Spela mot datorn – klar (2.5.0)
 4. Språk (en, sv, de) – klar (2.8.0)
 5. Turnering – klar (2.9.0)
-6. TV-läge – byggt (2.10.0), väntar på uppgifter i `js/tvcfg.js`
+6. TV-läge med ljud och firanden – byggt (2.10.1), dolt: syns efter `?tvtest` tills `live:true` i `js/tvcfg.js`
 7. Finputsning för surfplatta, TV och liggande läge
+- Höj även `?v=` i `tv/index.html` vid varje publicering.

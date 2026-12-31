@@ -2,7 +2,7 @@
    ES5 och utan nyare webbläsarfunktioner, eftersom TV-apparater ofta har gamla webbläsare. */
 (function(){
 "use strict";
-var C=window.DartTVCfg||{},K="dart-tv-code",S=document.getElementById("s"),OFF=document.getElementById("off"),FX=document.getElementById("fx"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0;
+var C=window.DartTVCfg||{},K="dart-tv-code",S=document.getElementById("s"),OFF=document.getElementById("off"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0,darts=0,PV=[],VW="";
 function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function put(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
@@ -43,31 +43,55 @@ setInterval(function(){if(code&&src&&Date.now()-beat>75000)again()},15000);
 function got(o){
  var d=o&&typeof o.d==="string"?o.d:"";if(d===last&&seen!==null)return;last=d;if(!d){seen=seen===null?-1:seen;wait();return}
  var s;try{s=JSON.parse(d)}catch(e){return}
+ QON=s.q!==0;if(!QON)DartSound.stop();
  if(s.l&&s.l!==I18N.lang)I18N.set(s.l);
  try{if(s.m)match(s.m);else if(s.c)cup(s.c);else wait()}catch(e){wait()}
- if(s.ev){if(seen!==null&&s.ev.i!==seen&&s.ev.i>0&&!(s.m&&s.m.win>=0))flash(s.ev);seen=s.ev.i}}
-function flash(v){
- var k=v.k,b=k==="score"?String(v.n):k==="bust"?"Bust":k==="leg"?"Leg":k==="set"?"Set":"";if(!b)return;
- FX.innerHTML='<div>'+esc(b)+'</div>'+(v.w?'<small class="e">'+esc(v.w)+'</small>':"");FX.style.fontSize=b.length>3?"34vh":"";FX.className="";void FX.offsetWidth;FX.className="on";clearTimeout(fxT);fxT=setTimeout(function(){FX.className=""},2200)}
+ var nd=s.m&&s.m.d&&s.m.d.length!==undefined?s.m.d.length:0,ev=s.ev&&seen!==null&&s.ev.i!==seen&&s.ev.i>0;
+ if(ev)flash(s.ev,s.m);else if(nd>darts&&seen!==null)sound("dart");
+ if(s.m&&s.m.win<0&&!ev&&document.getElementById("fx")&&document.getElementById("fx").className==="win")clearFx();
+ darts=nd;if(s.ev)seen=s.ev.i;hint()}
+/* ---------- ljud ---------- */
+var QON=true,SB=document.getElementById("ljud");
+function sound(k){if(QON&&DartSound.running())DartSound.play(k)}
+function hint(){SB.textContent=T("Press OK on the remote for sound");SB.style.display=code&&QON&&DartSound.ok&&!DartSound.running()?"block":"none"}
+["click","keydown","touchend"].forEach(function(t){document.addEventListener(t,function(){DartSound.unlock();setTimeout(hint,300)},true)});
+/* ---------- firanden: samma scen som på mobilen ---------- */
+var COL=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"],MS={max:3600,leg:3200,hi:2600,bust:2400,t20:2400,bull:2400,win:6000};
+function clearFx(){clearTimeout(fxT);var o=document.getElementById("fx");if(o)o.parentNode.removeChild(o)}
+function flash(v,m){
+ var k=v.k,ms=MS.hasOwnProperty(k)?MS[k]:0,b=esc(v.b),h=v.h&&v.h.m>=1&&v.h.m<=3&&(v.h.n===25||(v.h.n>=1&&v.h.n<=20&&v.h.n%1===0))?{n:v.h.n,m:v.h.m}:null;if(!ms)return;
+ clearFx();if(k==="max")b="1<u>8</u>0";else if(k==="t20")b=T("Treble")+" <u>20</u>";else if(k==="bull")b="Bulls<u>eye</u>";
+ var n=k==="max"||!h?3:1,d=document.createElement("div"),c="",i,w=k==="win"&&m?m.p[m.win]:null;if(k==="win"&&!w)return;
+ if(k==="win"||k==="max")for(i=0;i<26;i++)c+='<em style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+COL[i%4]+';--x:'+Math.round(Math.random()*160-80)+'px;--r:'+Math.round(Math.random()*900-450)+'deg;animation-delay:'+((k==="win"?1.2:.9)+Math.random()*1.4).toFixed(2)+'s"></em>';
+ d.id="fx";d.className=k;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(n-1)*.3+"s");
+ if(w){var L=String(w.n).length;d.innerHTML='<div class="flash"></div><div class="brd">'+DartBoard.scene(h,n)+'</div><div class="cup">'+DartBoard.CUP+'</div><div class="ttl"><b style="font-size:'+Math.min(21,300/Math.max(3,L)).toFixed(1)+'vh">'+esc(w.n)+'</b><span>'+T(m.fin?"Wins the tournament":"Wins")+'</span></div>'+c}
+ else d.innerHTML='<div class="brd">'+DartBoard.scene(h,n)+'</div><div class="ttl"><b>'+b+'</b><span class="e">'+(v.s?esc(v.s):"&nbsp;")+'</span></div>'+c;
+ document.body.appendChild(d);sound(k);fxT=setTimeout(clearFx,ms);
+ /* orkar TV:n inte rita mjukt visas enklare firanden nästa gång */
+ if(window.requestAnimationFrame&&!document.body.className){var f=0,t0=0;requestAnimationFrame(function g(t){if(!t0)t0=t;f++;if(t-t0<1500)requestAnimationFrame(g);else if(f<24&&document.visibilityState==="visible")document.body.className="lite"})}}
 /* ---------- vyer ---------- */
 function top(l){return '<div class="top"><span class="e">'+l+'</span>'+LOGO+'</div>'}
-function wait(){S.innerHTML=top("")+'<div class="mid"><h1>'+T("Waiting for a match")+'</h1><p>'+T("Start a match on your phone.")+' '+T("Code")+' <b class="gold">'+esc(code.slice(0,3)+" "+code.slice(3))+'</b></p><div class="kb" style="width:auto"><button type="button" id="chg" style="width:auto;padding:0 3vw;height:8vh;font-size:4vh">'+T("Change code")+'</button></div></div>'}
+function wait(){view("w");clearFx();hint();S.innerHTML=top("")+'<div class="mid"><h1>'+T("Waiting for a match")+'</h1><p>'+T("Start a match on your phone.")+' '+T("Code")+' <b class="gold">'+esc(code.slice(0,3)+" "+code.slice(3))+'</b></p><div class="kb" style="width:auto"><button type="button" id="chg" style="width:auto;padding:0 3vw;height:8vh;font-size:4vh">'+T("Change code")+'</button></div></div>'}
 function fmt(m){var t=[];if(m.fmt[1]>1)t.push("Set <b>"+(+m.set)+"</b>");if(m.fmt[0]>1||m.fmt[1]>1)t.push("Leg <b>"+(+m.leg)+"</b>",m.fmt[1]>1?T("first to {0} sets",Math.floor(m.fmt[1]/2)+1):T("first to {0} legs",Math.floor(m.fmt[0]/2)+1));return t.join(" · ")}
 function legs(m,p){return m.fmt[1]>1?T("{0} sets {1} legs",+p.s,+p.l):m.fmt[0]>1?T("{0} legs",+p.l):""}
 function mark(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="'+(n>2?"#2FB36B":"#F2F6F3")+'" stroke-width="2.6" stroke-linecap="round">'+(n>0?'<path d="M6 18L18 6"/>':"")+(n>1?'<path d="M6 6l12 12"/>':"")+(n>2?'<circle cx="12" cy="12" r="10"/>':"")+'</svg>'}
+/* mjuk övergång när vyn byts, och ett ryck i siffran när poängen ändras */
+function view(k){if(VW===k)return;VW=k;S.className="";void S.offsetWidth;S.className="vw"}
 function match(m){
+ view(m.win>=0?"win":"m"+m.ty+m.p.length);var OLD=PV;PV=m.p.map(function(p){return p.r});
  var n=m.p.length,l=m.win>=0?"":fmt(m),h=top(esc(m.lab)+(l?" · "+l:""));
  if(m.win>=0){var w=m.p[m.win],a=m.fmt[1]>1?"s":m.fmt[0]>1?"l":"";
   S.innerHTML=h+'<div class="mid"><p class="gold">'+T(m.fin?"Wins the tournament":"Wins")+'</p><h1 class="e">'+esc(w.n)+'</h1>'+(a&&n===2?'<h1 class="gold" style="font-size:12vh">'+(+m.p[0][a])+"–"+(+m.p[1][a])+'</h1>':"")+(m.ty==="x01"?'<table class="gt" style="width:80vw;font-size:3.6vh;margin-top:3vh"><tr><th></th><th></th><th>'+T("Average")+'</th><th>'+T("Checkout")+'</th><th>180</th></tr>'+m.p.slice(0,4).map(function(p,i){return '<tr'+(i===m.win?' class="go"':"")+'><td></td><td class="e">'+esc(p.n)+'</td><td>'+dec(p.a)+'</td><td>'+(+p.k||"–")+'</td><td>'+(+p.h)+'</td></tr>'}).join("")+'</table>':"")+'</div>';return}
  if(m.ty==="cricket"){
   S.innerHTML=h+'<table class="cr"><tr><th class="t"></th>'+m.p.map(function(p,i){return '<th class="'+(i===m.cur?"c":"")+'"><div class="e">'+esc(p.n)+'</div><b>'+(+p.r)+'</b>'+legs(m,p)+'</th>'}).join("")+'</tr>'+["20","19","18","17","16","15","Bull"].map(function(t,k){return '<tr><td class="t">'+t+'</td>'+m.p.map(function(p,i){return '<td class="'+(i===m.cur?"c":"")+'">'+mark(+p.m[k])+'</td>'}).join("")+'</tr>'}).join("")+'</table>';return}
  var x=m.ty==="x01",c=n<4?n:n===4?4:n<7?6:8;
- h+='<div class="ps n'+c+'">'+m.p.map(function(p,i){var g=legs(m,p);return '<div class="pc'+(i===m.cur?" cur":"")+'"><div class="in"><div class="nm e">'+esc(p.n)+'</div>'+(g?'<div class="lgs">'+g+'</div>':"")+'<div class="big">'+(x?+p.r:p.r>20?"Bull":+p.r)+'</div>'+(x?'<div class="co">'+(p.c?esc(p.c):"")+'</div><div class="st">'+T("Average")+' <b>'+dec(p.a)+'</b> &nbsp; '+T("Last")+' <b>'+(p.t===null?"–":esc(p.t))+'</b></div>':"")+'</div></div>'}).join("")+'</div>';
+ h+='<div class="ps n'+c+'">'+m.p.map(function(p,i){var g=legs(m,p);return '<div class="pc'+(i===m.cur?" cur":"")+(OLD.length===m.p.length&&OLD[i]!==p.r?" chg":"")+'"><div class="in"><div class="nm e">'+esc(p.n)+'</div>'+(g?'<div class="lgs">'+g+'</div>':"")+'<div class="big">'+(x?+p.r:p.r>20?"Bull":+p.r)+'</div>'+(x?'<div class="co">'+(p.c?esc(p.c):"")+'</div><div class="st">'+T("Average")+' <b>'+dec(p.a)+'</b> &nbsp; '+T("Last")+' <b>'+(p.t===null?"–":esc(p.t))+'</b></div>':"")+'</div></div>'}).join("")+'</div>';
  if(x)h+='<div class="ds">'+[0,1,2].map(function(i){return '<i class="'+(m.d[i]?"on":"")+'">'+(m.d[i]?esc(m.d[i]):"·")+'</i>'}).join("")+'</div>';
  S.innerHTML=h}
 function table(R,adv,t,f){return '<h2>'+t+'</h2><table class="gt" style="font-size:'+f+'vh"><tr><th></th><th>'+T("Players")+'</th><th>'+T("P")+'</th><th>'+T("W")+'</th><th>+/−</th><th>'+T("Pts")+'</th></tr>'+R.map(function(r,i){var d=+r[3];return '<tr'+(i<(adv||1)&&r[1]?' class="go"':"")+'><td>'+(i+1)+'</td><td class="e">'+esc(r[0])+'</td><td>'+(+r[1])+'</td><td>'+(+r[2])+'</td><td>'+(d>0?"+"+d:d<0?"−"+(-d):0)+'</td><td>'+(+r[4])+'</td></tr>'}).join("")+'</table>'}
 function box(a,b,r,bye){var row=function(n,k){return '<div class="'+(r?(r[k]>r[1-k]?"w":"l"):n?"":"l")+'"><span class="e">'+(n?esc(n):bye?T("Bye"):"–")+'</span><b>'+(r?+r[k]:"")+'</b></div>'};return '<div class="bx">'+row(a,0)+row(b,1)+'</div>'}
 function cup(c){
+ view(c.win?"cw":"c");
  var h=top('<b>'+esc(c.n)+'</b> · '+T("{0} of {1} matches played",+c.done,+c.tot));
  if(c.win)h+='<div class="nx"><span>'+T(c.win.length>1?"Group winners":"Tournament winner")+'</span><b class="e">'+esc(c.win.join(", "))+'</b></div>';
  else if(c.next)h+='<div class="nx"><span>'+T("Next match")+' · '+esc(c.next[2])+'</span><b class="e">'+esc(c.next[0])+' – '+esc(c.next[1])+'</b></div>';

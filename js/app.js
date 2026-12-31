@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.10.0";
+var APPVER="2.10.1";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -87,7 +87,6 @@ function after(ev,dart,bot){
  clearFx();
  if(ev.ev==="reject"){toast(ev.msg||T("That score is not possible"));return}
  MULT=1;if(ev.ev!=="dart")KP="";
- if(ev.ev==="leg"||ev.ev==="set"||ev.ev==="bust"||(ev.ev==="score"&&ev.total>=100)){tvEvent(ev.ev,ev.total);TVEV.w=G.names[ev.i]}
  var nm=ev.i==null?"":G.names[ev.i];
  if(ev.ev==="match"){record();cupResult();save();render();ov.hidden=true;winScene(dart||(G.type==="clock"?{n:25,m:2}:null));say("win",nm);return}
  save();render();
@@ -219,6 +218,7 @@ function rain(n,dl){for(var i=0,h="";i<n;i++)h+='<i style="left:'+rnd(0,100).toF
 document.addEventListener("pointerdown",function(){var f=document.getElementById("fx");if(f&&f.className!=="win")clearFx()},true);
 function endScene(){var f=SCENEEND;clearFx();SCENEEND=null;if(f)f()}
 function fx(kind,big,small,hit){
+ tvEvent(kind,big,small,hit);
  clearFx();snd(kind);var d=document.createElement("div"),ms=1500;d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
   var k=kind==="max"||!hit?3:1;ms={max:3100,leg:2700,hi:2000,bust:2000}[kind]||2100;d.style.setProperty("--ms",ms+"ms");d.style.setProperty("--hit",(k-1)*.3+"s");
   d.innerHTML='<div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="ttl"><b>'+big+'</b>'+(small?'<span>'+esc(small)+'</span>':"")+'</div></div>';
@@ -228,6 +228,7 @@ function buzz(p){try{if(p&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function cup(p){return p&&p.img?CUP.replace(/<circle.*(?=<\/svg>)/,'<clipPath id="cc"><circle cx="60" cy="40" r="23"/></clipPath><image href="'+esc(p.img)+'" x="37" y="17" width="46" height="46" clip-path="url(#cc)"/><circle cx="60" cy="40" r="23" fill="none" stroke="#0E1512" stroke-width="2.5"/>'):CUP}
 /* Matchvinst: hela skärmen. Pilen/pilarna slår in, pokalen kliver fram, namnet smäller upp, sedan resultatet. Ett tryck hoppar vidare. */
 function winScene(hit){
+ tvEvent("win","","",hit);
  clearFx();snd("win");var d=document.createElement("button"),nm=G.names[G.win],k=hit?1:3,res=G.names.length===2?result(G):"",h="",i;
  d.id="fx";d.className="win";d.type="button";d.dataset.a="skipwin";d.setAttribute("aria-label",T("{0} wins the match. Tap to continue.",nm));
  d.style.setProperty("--ms","4600ms");d.style.setProperty("--hit",(k-1)*.3+"s");
@@ -235,7 +236,7 @@ function winScene(hit){
  d.innerHTML='<div class="flash"></div><div class="scn"><div class="brd">'+DartBoard.scene(hit,k)+'</div><div class="cup">'+cup(gp(G.win))+'</div><div class="ttl"><b style="font-size:min(76px,'+(86/Math.max(3,nm.length)/.62).toFixed(1)+'vw)">'+esc(nm)+'</b><strong'+(cupFinal()?' class="tw"':"")+'>'+T(cupFinal()?"Wins the tournament":"Wins")+'</strong>'+(res?'<span>'+res+'</span>':"")+'</div></div>'+h+rain(60,1.2)+'<small class="tap">'+T("Tap to continue")+'</small>';
  document.body.appendChild(d);buzz([0,280,80,120,80,120,200]);SCENEEND=showWin;fxT=setTimeout(endScene,4600)}
 var ICO=DartBoard.ICON;
-var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
+var CUP=DartBoard.CUP;
 /* ---------- calculator ---------- */
 var CALC="";
 function calcRes(){var e=CALC.replace(/[+\-×]+$/,"");if(!/^\d+([+\-×]\d+)*$/.test(e))return null;

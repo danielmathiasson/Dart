@@ -22,5 +22,8 @@ function play(kind){
   else if(kind==="leg"){thud(h,.8);note(h+.1,523,.2,.09);note(h+.25,784,.5,.09)}
   else if(kind==="win"){thud(h,.9);thud(h+.3,.9);thud(h+.6,1);fanfare(h+.9,.1)}
  }catch(e){}}
-root.DartSound={ok:!!AC,play:play,stop:stop};
+/* webbläsaren släpper bara fram ljud efter ett tryck */
+function unlock(){if(!AC)return;try{if(!ctx)ctx=new AC();if(ctx.state!=="running")ctx.resume()}catch(e){}}
+function running(){return !!ctx&&ctx.state==="running"}
+root.DartSound={ok:!!AC,play:play,stop:stop,unlock:unlock,running:running};
 })(typeof self!=="undefined"?self:this);
