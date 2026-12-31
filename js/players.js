@@ -23,10 +23,10 @@ function dt(t,y){return new Date(t).toLocaleDateString("sv-SE",y?{day:"numeric",
 function pct(s){return s.p?Math.round(s.w/s.p*100)+"%":"–"}
 function segs(a,cur,L){return '<div class="seg sg">'+L.map(function(f){return '<button data-a="'+a+'" data-v="'+f[0]+'" aria-pressed="'+(cur===f[0])+'">'+f[1]+'</button>'}).join("")+'</div>'}
 function matchCard(m){return '<div class="pc"><div class="n">🏆 '+esc(hName(m,m.win))+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+esc(m.names.map(function(_,i){return hName(m,i)}).join(" · "))+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+dt(m.t)+" "+new Date(m.t).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})+'</div></div>'}
-function top2(back,t){return '<div class="bar"><button class="btn sec sm" data-a="'+back+'">‹ '+(back==="statsback"?"Meny":"Tillbaka")+'</button><b class="ell">'+esc(t)+'</b><span style="width:70px"></span></div>'}
+function top2(back,t){return '<div class="bar"><button class="btn sec sm" data-a="'+back+'">‹ '+"Tillbaka"+'</button><b class="ell">'+esc(t)+'</b><span style="width:70px"></span></div>'}
 function statsView(){
- PK=VK=null;var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S=ST.compute(HIST,PLAYERS,SF),by=SORT==="avg"&&SF!=="alla"&&SF!=="x01"?"elo":SORT,R=ST.rank(S,by);
- var h=top2("statsback","Statistik")+segs("sf",SF,[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]]);
+ nav("stats");PK=VK=null;var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S=ST.compute(HIST,PLAYERS,SF),by=SORT==="avg"&&SF!=="alla"&&SF!=="x01"?"elo":SORT,R=ST.rank(S,by);
+ var h=head("Statistik")+segs("sf",SF,[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]]);
  if(!L.length)h+='<div class="pc"><div class="st" style="grid-column:1/-1">Inga avslutade matcher än. Spela klart en match så dyker den upp här.</div></div>';
  else{
   h+='<h2>Topplista</h2>'+segs("sort",by,[["elo","Ranking"],["wins","Vinster"]].concat(SF==="alla"||SF==="x01"?[["avg","Snitt"]]:[]));
@@ -76,7 +76,7 @@ function vsView(){
  app.innerHTML=h}
 /* ---------- hantera spelare: egen sida, skild från statistiken ---------- */
 function adminView(){
- EK=null;var S=ST.compute(HIST,PLAYERS),h=top2("statsback","Spelare")+'<button class="btn sec" data-a="newplayer" style="color:var(--green)">+ Ny spelare</button><div style="height:12px"></div>';
+ nav("admin");EK=null;var S=ST.compute(HIST,PLAYERS),h=head("Spelare")+'<button class="btn sec" data-a="newplayer" style="color:var(--green)">+ Ny spelare</button><div style="height:12px"></div>';
  if(!PLAYERS.length)h+='<p class="sub">Inga sparade spelare än. Alla som spelar med eget namn sparas också automatiskt.</p>';
  h+=PLAYERS.slice().sort(function(a,b){return ST.low(a.n).localeCompare(ST.low(b.n),"sv")}).map(function(p){var c=(S[p.id]||{}).all||0;return '<button class="vsr" data-a="edit" data-v="'+esc(p.id)+'">'+av(p,p.n,"md")+'<span class="ell">'+esc(p.n)+'<small>'+(c?c+(c===1?" match":" matcher"):"Inga matcher än")+'</small></span><i>Ändra ›</i></button>'}).join("");
  app.innerHTML=h}

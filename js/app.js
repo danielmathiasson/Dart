@@ -14,28 +14,33 @@ function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="
 function opt(l,a,cur,L){return '<div class="opt"><span>'+l+'</span><div class="seg">'+L.map(function(x){return '<button data-a="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'"'+(x[2]?' aria-label="'+x[2]+'"':"")+'>'+x[1]+'</button>'}).join("")+'</div></div>'}
 function bo(L,u){return L.map(function(n){return [n,n,"Bäst av "+n+" "+u]})}
 function leave(){PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}}
-var IGEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
- ISTAT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M5 19v-6M12 19V5M19 19v-9"/></svg>';
+/* ---------- menyraden längst ner (döljs under match) ---------- */
+var NAV=[["home","Spela",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/>'],
+ ["admin","Spelare",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>'],
+ ["stats","Statistik",'<path d="M5 20v-6M12 20V5M19 20v-9" stroke-width="3"/>'],
+ ["settings","Inställningar",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
+function nav(t){document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+n[1]+'</span></button>'}).join("")}
+function head(t){return '<h1 class="pt">'+t+'</h1>'}
 function setupView(){
- var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1><button class="ib" data-a="stats">'+ISTAT+'<span>Statistik</span></button><button class="ib" data-a="settings">'+IGEAR+'<span>Inställningar</span></button></div>';
+ var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1></div>';
  if(G&&!G.over)h+='<div class="going"><div><b>Match pågår</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">Fortsätt</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">Avsluta</button></div>';
  h+='<section class="card"><h2>Match</h2><div class="seg gm">'+GAMES.map(function(g){return '<button data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'">'+g.name+'</button>'}).join("")+'</div><p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
  if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
  h+=opt(SETUP.sets>1?"Leg per set":"Leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p></section>';
- h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1?'<button data-a="delall">Ta bort alla</button>':"")+'<button data-a="admin" class="gr">Hantera</button></div>';
+ h+='<section class="card"><div class="ch"><h2>Spelare</h2>'+(n>1?'<button data-a="delall">Ta bort alla</button>':"")+'</div>';
  SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1||!g?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">✕</button>':"")+'</div>'});
  h+=savedChips()+'</section>';
  h+='<div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
- leave();app.innerHTML=h}
+ leave();nav("home");app.innerHTML=h}
 /* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
 function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
 function settingsView(){
- var no="Stöds inte på den här enheten.",h=top2("statsback","Inställningar");
+ var no="Stöds inte på den här enheten.",h=head("Inställningar");
  h+='<section class="card"><h2>Kommentator</h2>'+tgl("voice",SETUP.voice&&CANVOICE,"Röstutrop",CANVOICE?"Läser upp poäng, fullträffar och vinnare.":no,!CANVOICE);
  if(SETUP.voice&&CANVOICE)h+=opt("Språk","vl",SETUP.vl,[["sv","Svenska"],["en","Engelska"]])+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">Provlyssna</button>';
  h+='</section><section class="card"><h2>Ljud och skärm</h2>'+tgl("snd",SETUP.snd,"Ljudeffekter","Pilar som slår i tavlan och fanfar vid vinst.")+tgl("wake",SETUP.wake&&CANWAKE,"Håll skärmen tänd",CANWAKE?"Skärmen släcks inte medan en match pågår.":no,!CANWAKE)+'</section>';
  h+='<section class="card"><h2>Säkerhetskopia</h2><p class="sub">Allt sparas bara i den här enheten. Spara en fil för att kunna flytta till en ny telefon.</p><div class="row"><button class="btn sec" data-a="export">Spara fil</button><button class="btn sec" data-a="import">Läs in fil</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">Rensa historik</button>':"")+'</section>';
- leave();app.innerHTML=h}
+ leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
 function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
@@ -281,7 +286,7 @@ document.addEventListener("click",function(e){
  else if(a==="kc"){KP="";render()}
  else if(a==="kb"){KP=KP.slice(0,-1);render()}
  else if(a==="stats"){SF="alla";statsView();scrollTo(0,0)}
- else if(a==="statsback"){setupView();scrollTo(0,0)}
+ else if(a==="home"){setupView();scrollTo(0,0)}
  else if(a==="sf"){SF=v;statsView()}
  else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Rensa historik?</div><p>Alla sparade matcher och all statistik tas bort. Spelarna finns kvar. Det går inte att ångra.</p><button class="btn dng" data-a="clearyes">Ja, rensa</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'}
  else if(a==="clearyes"){HIST=[];ov.hidden=true;save();settingsView();toast("Historiken är rensad")}
