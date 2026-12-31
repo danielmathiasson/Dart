@@ -46,7 +46,7 @@ function say(lang,parts,uri){
  parts.forEach(function(p){var hot=p[2]>1.05,r=run[run.length-1];if(r&&r.hot===hot)r.t+=" "+p[0];else run.push({t:p[0],hot:hot})});
  try{if(s.speaking||s.pending)s.cancel();
   run.forEach(function(r){var u=new root.SpeechSynthesisUtterance(r.t);u.lang=l.lang;if(c.v){u.voice=c.v;u.lang=c.v.lang}
-   u.rate=(r.hot?1.22:1.12)+Math.random()*.06;u.pitch=(c.male||uri?(r.hot?1.3:1.02):(r.hot?1:.8))+Math.random()*.08;u.volume=1;s.speak(u)})}catch(e){}}
+   u.rate=(r.hot?1.04:.98)+Math.random()*.04;u.pitch=(c.male||uri?(r.hot?1.3:1.02):(r.hot?1:.8))+Math.random()*.08;u.volume=1;s.speak(u)})}catch(e){}}
 if(OK)voices(); /* vissa webbläsare laddar rösterna först när man frågar */
 var api={ok:OK,line:line,say:say,hasMale:function(lang){return pick(L[lang]||L.sv).male},list:function(lang){var l=L[lang]||L.sv;return voices().filter(function(v){return l.want.test(v.lang)})},loaded:function(){return voices().length>0},LINES:L};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DartVoice=api;
