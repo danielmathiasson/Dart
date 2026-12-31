@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.10.5";
+var APPVER="2.10.6";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
@@ -30,7 +30,7 @@ function head(t){return '<h1 class="pt">'+t+'</h1>'}
 var SHEET=null;
 function setupView(){
  PREV=[];var x=SETUP.game==="x01",n=SETUP.names.length,f=E.need,tot=n+(SETUP.bot?1:0);
- var h='<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><h1 aria-label="DartPocket">DA<span>R</span>T<small><i>P</i><i>O</i><i>C</i><i>K</i><i>E</i><i>T</i></small></h1></header>';
+ var h='<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><div><h1 aria-label="DartPocket">DA<span>R</span>T<b>POCKET</b></h1><p>Your game. Your score.</p><small>'+T("Version {0}",APPVER)+'</small></div></header>';
  if(G&&!G.over)h+='<div class="going"><div><b>'+T("Match in progress")+'</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">'+T("Resume")+'</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">'+T("End")+'</button></div>';
  h+='<div class="gt">'+[["x01",SETUP.start,T("Count down")],["cricket",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M7 7l10 10"/><circle cx="12" cy="12" r="10"/></svg>',"Cricket"],["clock",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5V12l3.5 2.2"/><circle cx="12" cy="12" r="10"/></svg>',"Clock"]].map(function(g){return '<button data-a="game" data-v="'+g[0]+'" aria-pressed="'+(SETUP.game===g[0])+'"><b>'+g[1]+'</b><span>'+g[2]+'</span></button>'}).join("")+'</div>';
  h+='<button class="rule" data-a="sheet"><span>'+(x?SETUP.start+", "+T(SETUP.dbl?"double out":"straight out"):GAMES.filter(function(g){return g.id===SETUP.game})[0].id==="cricket"?T("Cricket, 20–15 and Bull"):T("Around the Clock, 1–20 and Bull"))+'<small>'+(SETUP.sets>1?T("First to {0} sets, {1} legs per set",f(SETUP.sets),f(SETUP.legs)):SETUP.legs>1?T("Best of {0}, first to {1} legs",SETUP.legs,f(SETUP.legs)):T("One leg decides it"))+'</small></span><i>'+T("Edit")+ICO.next+'</i></button>';
@@ -358,6 +358,7 @@ ov.addEventListener("click",function(e){if(e.target===ov&&SHEET)closeSheet()});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();settingsView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
+(function(){var v=document.getElementById("spv");if(v)v.textContent=T("Version {0}",APPVER)})();
 load();loadPlayers();loadCups();tvLoad();
 /* utroparen: hämta ropen i förväg och väck ljudet vid första trycket, annars missas det första ropet */
 document.addEventListener("click",function(){if(SETUP.voice&&SETUP.vl==="caller"){DartSound.unlock();DartCaller.load("tv/rost/")}},true);

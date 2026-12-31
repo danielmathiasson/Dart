@@ -234,7 +234,7 @@ var D={
  "Pro":["Proffset","Profi"],
  "Elite":["Eliten","Elite"],
  "Shadow":["Skuggan","Schatten"],
- "Scoreboard · 301 · 501 · Cricket":["Poängräknare · 301 · 501 · Cricket","Punktezähler · 301 · 501 · Cricket"],
+ "Version {0}":["Version {0}","Version {0}"],
  "TV":["TV","TV"],
  "Show the score on a TV":["Visa ställningen på TV","Spielstand auf dem Fernseher"],
  "Player names and scores are sent through Google Firebase while this is on.":["Spelarnamn och ställning skickas via Google Firebase medan det är på.","Spielernamen und Spielstand werden über Google Firebase gesendet, solange es an ist."],
