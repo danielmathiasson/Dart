@@ -25,5 +25,12 @@ function play(kind){
 /* webbläsaren släpper bara fram ljud efter ett tryck */
 function unlock(){if(!AC)return;try{if(!ctx)ctx=new AC();if(ctx.state!=="running")ctx.resume()}catch(e){}}
 function running(){return !!ctx&&ctx.state==="running"}
-root.DartSound={ok:!!AC,play:play,stop:stop,unlock:unlock,running:running};
+/* inspelade ljud: hämtas i förväg och spelas efter varandra, på en egen kanal som effekterna inte bryter */
+var BUF={},vg=null;
+function load(id,url){if(!AC||BUF[id])return;BUF[id]=1;var x=new XMLHttpRequest();x.open("GET",url);x.responseType="arraybuffer";
+ x.onload=function(){if(x.status!==200){delete BUF[id];return}try{if(!ctx)ctx=new AC();ctx.decodeAudioData(x.response,function(b){BUF[id]=b},function(){delete BUF[id]})}catch(e){delete BUF[id]}};x.onerror=function(){delete BUF[id]};x.send()}
+function clips(ids,delay,vol){if(!running())return 0;hush();var t=ctx.currentTime+(delay||0),n=0;vg=ctx.createGain();vg.gain.value=vol||1;vg.connect(ctx.destination);
+ ids.forEach(function(id){var b=BUF[id];if(!b||b===1)return;var s=ctx.createBufferSource();s.buffer=b;s.connect(vg);s.start(t);t+=b.duration+.15;n++});return n}
+function hush(){if(vg)try{vg.disconnect()}catch(e){}vg=null}
+root.DartSound={load:load,clips:clips,hush:hush,ok:!!AC,play:play,stop:stop,unlock:unlock,running:running};
 })(typeof self!=="undefined"?self:this);
