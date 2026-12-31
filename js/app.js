@@ -84,7 +84,7 @@ function x01View(){
   h+='<div class="disp ds">'+[0,1,2].map(function(i){var d=G.tn[i];return '<i class="'+(d?"on":i===G.tn.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+'<b>'+sum+'</b></div>';
   h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
   h+='<div class="dp">';for(var n=1;n<=20;n++)h+='<button data-a="dt" data-v="'+n+'">'+n+'</button>';
-  h+='<button class="w2" data-a="dt" data-v="25"'+(MULT===3?" disabled":"")+'>'+(MULT===2?"Bull 50":"25")+'</button><button class="w3 miss" data-a="dt" data-v="0">Miss</button></div>';
+  h+='<button data-a="dt" data-v="25">25</button><button class="w2 bull" data-a="dt" data-v="50">Bull 50</button><button class="w2 miss" data-a="dt" data-v="0">Miss</button></div>';
   app.innerHTML=h;return}
  var t=KP===""?0:+KP;
  h+='<div class="disp"><span>Omgångens poäng</span><b id="kpd" class="'+(t>180?"bad":"")+'">'+(KP===""?"0":KP)+'</b></div>';
@@ -225,7 +225,7 @@ document.addEventListener("click",function(e){
  else if(a==="legs"){SETUP.legs=+v;save();setupView()}
  else if(a==="sets"){SETUP.sets=+v;save();setupView()}
  else if(a==="entry"){if(v==="total"&&G.tn.length){toast("Kasta klart omgången först, eller ångra pilarna")}else{SETUP.entry=v;KP="";MULT=1;save();render()}}
- else if(a==="dt"){after(E.throwDart(G,+v,MULT))}
+ else if(a==="dt"){after(v==="50"?E.throwDart(G,25,2):E.throwDart(G,+v,v==="25"?1:MULT))}
  else if(a==="outn"){ov.hidden=true;sendTotal(+KP,+v)}
  else if(a==="resume"){ov.hidden=true;render()}
  else if(a==="endask"){askEnd()}
