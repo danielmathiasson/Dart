@@ -1,8 +1,8 @@
 var GAMES=[
- {id:"x01",name:"301 / 501 / 701",desc:"Räkna ner från startpoängen till exakt noll."},
+ {id:"x01",name:"301–701",desc:"Räkna ner från startpoängen till exakt noll."},
  {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
- {id:"clock",name:"Around the Clock",desc:"Träffa 1 till 20 i ordning och sist Bull."}];
-var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:true,wake:true},G=null,KP="",MULT=1;
+ {id:"clock",name:"Clock",desc:"Around the Clock: träffa 1 till 20 i ordning och sist Bull."}];
+var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,vl:"sv",snd:false,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -11,25 +11,31 @@ function save(){if(!STORE.save(SETUP,G,HIST)&&!WARNED){WARNED=true;toast("Kan in
 var app=document.getElementById("app"),ov=document.getElementById("ov");
 function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17221D" stroke="#2A3B33" stroke-width="2"/><circle cx="24" cy="24" r="16" fill="#E5484D"/><circle cx="24" cy="24" r="11" fill="#F2F6F3"/><circle cx="24" cy="24" r="6" fill="#2FB36B"/><circle cx="24" cy="24" r="2.4" fill="#E5484D"/></svg>'}
 /* ---------- setup ---------- */
+function opt(l,a,cur,L){return '<div class="opt"><span>'+l+'</span><div class="seg">'+L.map(function(x){return '<button data-a="'+a+'" data-v="'+x[0]+'" aria-pressed="'+(cur===x[0])+'"'+(x[2]?' aria-label="'+x[2]+'"':"")+'>'+x[1]+'</button>'}).join("")+'</div></div>'}
+function bo(L,u){return L.map(function(n){return [n,n,"Bäst av "+n+" "+u]})}
+function leave(){PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}}
+var IGEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+ ISTAT='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M5 19v-6M12 19V5M19 19v-9"/></svg>';
 function setupView(){
- var h='<div class="logo">'+logo()+'<div><h1>Dart</h1><p class="sub" style="margin:0">Poängräknare</p></div></div>';
- if(G&&!G.over)h+='<div class="row"><button class="btn sec" data-a="resume">Fortsätt pågående match</button><button class="btn sec" data-a="endask" style="flex:0 0 auto;width:auto;color:var(--red)">Avsluta</button></div>';
- h+='<h2>Spel</h2><div class="games">'+GAMES.map(function(g){return '<button class="gc" data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'"><b>'+g.name+'</b><span>'+g.desc+'</span></button>'}).join("")+'</div>';
- if(SETUP.game==="x01"){
-  h+='<h2>Startpoäng</h2><div class="seg">'+[301,501,701].map(function(n){return '<button data-a="start" data-v="'+n+'" aria-pressed="'+(SETUP.start===n)+'">'+n+'</button>'}).join("")+'</div>';
-  h+='<label class="tg"><input type="checkbox" data-a="dbl"'+(SETUP.dbl?" checked":"")+'><span>Dubbel ut<small>Sista pilen måste vara en dubbel. Kvar 1 poäng är bust.</small></span></label>'}
- h+='<h2>Matchlängd</h2><p class="sub">Bäst av antal leg'+(SETUP.sets>1?" per set":"")+'</p>'+boSeg("legs",SETUP.legs,[1,3,5,7,9])+'<label class="tg"><input type="checkbox" data-a="useset"'+(SETUP.sets>1?" checked":"")+'><span>Spela i set<small>'+(SETUP.sets>1?"Varje set avgörs i bäst av "+SETUP.legs+" leg.":"Flera leg blir ett set, och flera set en match.")+'</small></span></label>';
- if(SETUP.sets>1)h+='<p class="sub" style="margin-top:10px">Bäst av antal set</p>'+boSeg("sets",SETUP.sets,[3,5,7,9]);
- h+='<p class="sub" style="margin:8px 0 0">'+fmtText(SETUP)+'</p>';
- h+='<h2>Spelare</h2>'+savedChips();
- SETUP.names.forEach(function(n,i){h+='<div class="pl"><input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(/^Spelare \d+$/.test(n)?"":n)+'" aria-label="Namn spelare '+(i+1)+'">'+(SETUP.names.length>1?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort spelare">✕</button>':"")+'</div>'});
- if(SETUP.names.length<8)h+='<button class="btn sec" data-a="add">+ Lägg till spelare</button>';
- h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Statistik och spelare'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
- h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
- if(SETUP.voice&&CANVOICE)h+='<div class="seg" style="margin-top:8px">'+[["sv","Svenska"],["en","Engelska"]].map(function(v){return '<button data-a="vl" data-v="'+v[0]+'" aria-pressed="'+(SETUP.vl===v[0])+'" style="font-size:14.5px">'+v[1]+'</button>'}).join("")+'</div><button class="btn sec" style="margin-top:8px;padding:10px;font-size:16px" data-a="vtest">🔊 Provlyssna</button>'+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub" style="margin:8px 0 0">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<label class="tg"><input type="checkbox" data-a="snd"'+(SETUP.snd?" checked":"")+'><span>Ljudeffekter<small>Pilar som slår i tavlan och fanfar vid vinst.</small></span></label>';
- h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
- PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}app.innerHTML=h}
-function boSeg(a,cur,L){return '<div class="seg">'+L.map(function(n){return '<button data-a="'+a+'" data-v="'+n+'" aria-pressed="'+(cur===n)+'" style="min-width:52px" aria-label="Bäst av '+n+(a==="legs"?" leg":" set")+'">'+n+'</button>'}).join("")+'</div>'}
+ var x=SETUP.game==="x01",n=SETUP.names.length,h='<div class="logo">'+logo()+'<h1>Dart</h1><button class="ib" data-a="stats">'+ISTAT+'<span>Statistik</span></button><button class="ib" data-a="settings">'+IGEAR+'<span>Inställningar</span></button></div>';
+ if(G&&!G.over)h+='<div class="going"><div><b>Match pågår</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">Fortsätt</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">Avsluta</button></div>';
+ h+='<section class="card"><h2>Match</h2><div class="seg gm">'+GAMES.map(function(g){return '<button data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'">'+g.name+'</button>'}).join("")+'</div><p class="sub">'+GAMES.filter(function(g){return g.id===SETUP.game})[0].desc+'</p>';
+ if(x)h+=opt("Start","start",SETUP.start,[[301,301],[501,501],[701,701]])+opt("Sista pil","dbl",SETUP.dbl?1:0,[[0,"Valfri"],[1,"Dubbel ut"]]);
+ h+=opt(SETUP.sets>1?"Leg per set":"Leg","legs",SETUP.legs,bo([1,3,5,7,9],"leg"))+opt("Set","sets",SETUP.sets,[[1,"Av","Utan set"]].concat(bo([3,5,7,9],"set")))+'<p class="sum">'+fmtText(SETUP)+'</p></section>';
+ h+='<section class="card"><h2>Spelare</h2>';
+ SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm);h+='<div class="pl">'+av(p,g?String(i+1):nm)+'<input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(g?"":nm)+'" aria-label="Namn spelare '+(i+1)+'" autocomplete="off">'+(n>1?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort '+esc(g?"spelare "+(i+1):nm)+' från matchen">✕</button>':"")+'</div>'});
+ h+=savedChips()+'</section>';
+ h+='<div class="go"><button class="btn" data-a="start-game">Starta match</button></div>';
+ leave();app.innerHTML=h}
+/* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
+function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
+function settingsView(){
+ var no="Stöds inte på den här enheten.",h=top2("statsback","Inställningar");
+ h+='<section class="card"><h2>Kommentator</h2>'+tgl("voice",SETUP.voice&&CANVOICE,"Röstutrop",CANVOICE?"Läser upp poäng, fullträffar och vinnare.":no,!CANVOICE);
+ if(SETUP.voice&&CANVOICE)h+=opt("Språk","vl",SETUP.vl,[["sv","Svenska"],["en","Engelska"]])+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">Hittar ingen '+(SETUP.vl==="sv"?"svensk":"engelsk")+' mansröst i telefonen. '+(SETUP.vl==="sv"?"Prova gärna Engelska.":"")+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">Provlyssna</button>';
+ h+='</section><section class="card"><h2>Ljud och skärm</h2>'+tgl("snd",SETUP.snd,"Ljudeffekter","Pilar som slår i tavlan och fanfar vid vinst.")+tgl("wake",SETUP.wake&&CANWAKE,"Håll skärmen tänd",CANWAKE?"Skärmen släcks inte medan en match pågår.":no,!CANWAKE)+'</section>';
+ h+='<section class="card"><h2>Säkerhetskopia</h2><p class="sub">Allt sparas bara i den här enheten. Spara en fil för att kunna flytta till en ny telefon.</p><div class="row"><button class="btn sec" data-a="export">Spara fil</button><button class="btn sec" data-a="import">Läs in fil</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">Rensa historik</button>':"")+'</section>';
+ leave();app.innerHTML=h}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
 function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
@@ -148,7 +154,7 @@ function wake(){
  else if(!(PLAY&&SETUP.wake)&&WL){var l=WL;WL=null;l.release().catch(function(){})}}
 document.addEventListener("visibilitychange",wake);
 function say(key,a,b,more){if(SETUP.voice)DartVoice.say(SETUP.vl,DartVoice.line(SETUP.vl,key,a,b).concat(more||[]))}
-function snd(k){if(SETUP.voice&&SETUP.snd)DartSound.play(k)}
+function snd(k){if(SETUP.snd)DartSound.play(k)}
 var fxT=null;
 function clearFx(){clearTimeout(fxT);SCENEEND=null;["#fx",".toast"].forEach(function(q){var o=document.querySelector(q);if(o)o.remove()})}
 /* Tavlan i närbild på fältet som träffades (h = {n,m}), eller hela tavlan om fältet inte är känt.
@@ -252,9 +258,11 @@ document.addEventListener("click",function(e){
  else if(a==="del"){SETUP.names.splice(+b.dataset.i,1);save();setupView()}
  else if(a==="start-game"){if(G&&!G.over)askEnd("startyes");else newGame()}
  else if(a==="startyes"){ov.hidden=true;newGame()}
- else if(a==="vl"){SETUP.vl=v;save();setupView();say("test");snd("max")}
+ else if(a==="vl"){SETUP.vl=v;save();settingsView();say("test");snd("max")}
  else if(a==="vtest"){say("test");snd("max")}
  else if(a==="skipwin"){endScene()}
+ else if(a==="settings"){settingsView();scrollTo(0,0)}
+ else if(a==="dbl"){SETUP.dbl=v==="1";save();setupView()}
  else if(a==="legs"){SETUP.legs=+v;save();setupView()}
  else if(a==="sets"){SETUP.sets=+v;save();setupView()}
  else if(a==="entry"){if(v==="total"&&G.tn.length){toast("Kasta klart omgången först, eller ångra pilarna")}else{SETUP.entry=v;KP="";MULT=1;save();render()}}
@@ -275,7 +283,7 @@ document.addEventListener("click",function(e){
  else if(a==="statsback"){setupView();scrollTo(0,0)}
  else if(a==="sf"){SF=v;statsView()}
  else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Rensa historik?</div><p>Alla sparade matcher och all statistik tas bort. Spelarna finns kvar. Det går inte att ångra.</p><button class="btn dng" data-a="clearyes">Ja, rensa</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'}
- else if(a==="clearyes"){HIST=[];ov.hidden=true;save();statsView()}
+ else if(a==="clearyes"){HIST=[];ov.hidden=true;save();settingsView();toast("Historiken är rensad")}
   else if(a==="photo"){document.getElementById("pf").click()}
  else if(a==="pclose"){if(PAB)PAB.abort();PH=null;ov.hidden=true}
  else if(a==="puse"){var tt2=PH.d.reduce(function(s,x){return s+segScore(x)},0);if(tt2<=180){KP=tt2?String(tt2):"";if(PAB)PAB.abort();PH=null;ov.hidden=true;render()}}
@@ -293,9 +301,7 @@ document.addEventListener("click",function(e){
 document.getElementById("pf").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f&&SAMPLE)readBoard(f)});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="pd"&&PH){PH.d[+t.dataset.i]=t.value;var tot=PH.d.reduce(function(s,x){return s+segScore(x)},0);document.getElementById("ptot").textContent=tot;var u=document.querySelector('[data-a=puse]');u.textContent="Använd "+tot}});
 document.addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"){SETUP.names[+t.dataset.i]=t.value;save()}});
-document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="dbl"){SETUP.dbl=t.checked;save()}
- else if(t.dataset&&t.dataset.a==="useset"){SETUP.sets=t.checked?3:1;if(t.checked&&SETUP.legs===1)SETUP.legs=3;save();setupView()}
- else if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();setupView();say("test");if(t.checked)snd("max")}
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();settingsView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
 document.addEventListener("focusin",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"&&/^Spelare \d+$/.test(t.value)){t.value="";SETUP.names[+t.dataset.i]="";save()}});

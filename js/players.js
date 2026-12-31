@@ -9,8 +9,9 @@ function av(p,n,cls){return '<span class="av '+(cls||"")+'" aria-hidden="true">'
 function show(h){app.innerHTML=h;scrollTo(0,0)}
 /* ---------- val av sparade spelare på startsidan ---------- */
 function savedChips(){
- if(!PLAYERS.length)return "";var S=ST.compute(HIST,PLAYERS),inn=SETUP.names.map(ST.low);
- return '<p class="sub">Tryck på en sparad spelare för att lägga till eller ta bort.</p><div class="chips">'+PLAYERS.slice().sort(function(a,b){return ((S[b.id]||{}).last||b.t||0)-((S[a.id]||{}).last||a.t||0)}).map(function(p){return '<button data-a="chip" data-v="'+esc(p.id)+'" aria-pressed="'+(inn.indexOf(ST.low(p.n))>=0)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>'}
+ var S=ST.compute(HIST,PLAYERS),inn=SETUP.names.map(ST.low),L=PLAYERS.filter(function(p){return inn.indexOf(ST.low(p.n))<0}),full=SETUP.names.length>=8&&!SETUP.names.some(ST.guest);
+ if(full)return "";
+ return '<div class="chips">'+(SETUP.names.length<8?'<button data-a="add" class="new"><span>+ Ny</span></button>':"")+L.sort(function(a,b){return ((S[b.id]||{}).last||b.t||0)-((S[a.id]||{}).last||a.t||0)}).map(function(p){return '<button data-a="chip" data-v="'+esc(p.id)+'" aria-label="Lägg till '+esc(p.n)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>'}
 function chip(id){
  var p=pById(id),L=SETUP.names,i=L.map(ST.low).indexOf(ST.low(p.n));
  if(i>=0){if(L.length>1)L.splice(i,1);else L[0]=""}
@@ -36,8 +37,6 @@ function statsView(){
  if(rest.length)h+='<h2>Övriga spelare</h2><div class="chips">'+rest.map(function(p){return '<button data-a="player" data-v="'+esc(p.id)+'">'+av(p,p.n)+'<span>'+esc(p.n)+'</span></button>'}).join("")+'</div>';
  h+='<div style="height:10px"></div><button class="btn sec" data-a="newplayer">+ Ny spelare</button>';
  if(L.length)h+='<h2>Historik</h2>'+L.slice().reverse().slice(0,50).map(matchCard).join("");
- h+='<h2>Säkerhetskopia</h2><p class="sub">Allt sparas bara i den här enheten. Spara en fil för att kunna flytta till en ny telefon.</p><div class="row"><button class="btn sec" data-a="export">Spara fil</button><button class="btn sec" data-a="import">Läs in fil</button></div>';
- if(HIST.length)h+='<div style="height:18px"></div><button class="btn sec" data-a="clearhist" style="color:var(--red)">Rensa historik</button>';
  app.innerHTML=h}
 function tile(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'}
 function playerView(){
@@ -100,7 +99,7 @@ function exportFile(){
  try{var f=new File([b],name,{type:"application/json"});if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e.name!=="AbortError")dl()});return}}catch(e){}
  dl()}
 function importFile(file){
- file.text().then(function(t){var r=ST.merge(HIST,PLAYERS,JSON.parse(t));if(!r)throw 0;savePlayers();save();statsView();toast(r.matches||r.players?r.matches+(r.matches===1?" match":" matcher")+" och "+r.players+" spelare lades till":"Allt i filen fanns redan")}).catch(function(){toast("Filen går inte att läsa som en säkerhetskopia från Dart")})}
+ file.text().then(function(t){var r=ST.merge(HIST,PLAYERS,JSON.parse(t));if(!r)throw 0;savePlayers();save();settingsView();toast(r.matches||r.players?r.matches+(r.matches===1?" match":" matcher")+" och "+r.players+" spelare lades till":"Allt i filen fanns redan")}).catch(function(){toast("Filen går inte att läsa som en säkerhetskopia från Dart")})}
 /* ---------- knappar ---------- */
 var PACT={
  chip:function(v){chip(v)},sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
