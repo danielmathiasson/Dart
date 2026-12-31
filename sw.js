@@ -1,4 +1,10 @@
-const C="dart-v1",F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match("index.html"))))});
+/* Offline-stöd. Höj VERSION vid varje publicering: då hämtas alla filer på nytt som en hel uppsättning.
+   Matchhistoriken ligger i localStorage och berörs aldrig härifrån. */
+const VERSION="2.0.0",C="dart-app-"+VERSION,
+ F=["./","index.html","js/engine.js","js/store.js","js/app.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
+/* Rör bara appens egna cachar: andra appar kan ligga på samma adress. */
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&(x==="dart-v1"||x.startsWith("dart-app-"))).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener("fetch",e=>{
+ if(e.request.method!=="GET"||!e.request.url.startsWith(self.registration.scope))return;
+ e.respondWith(caches.open(C).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).catch(()=>e.request.mode==="navigate"?c.match("index.html"):Response.error()))))});

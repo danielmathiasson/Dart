@@ -1,0 +1,270 @@
+var GAMES=[
+ {id:"x01",name:"301 / 501 / 701",desc:"Räkna ner från startpoängen till exakt noll."},
+ {id:"cricket",name:"Cricket",desc:"Stäng 20–15 och Bull. Poäng på nummer som motståndarna inte stängt."},
+ {id:"clock",name:"Around the Clock",desc:"Träffa 1 till 20 i ordning och sist Bull."}];
+var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["Spelare 1","Spelare 2"],legs:1,sets:1,entry:"total",voice:false,wake:true},G=null,KP="",MULT=1;
+var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
+var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function load(){var s=STORE.load();if(s.setup)SETUP=Object.assign(SETUP,s.setup);if(s.game)G=s.game;if(s.hist)HIST=s.hist}
+function save(){if(!STORE.save(SETUP,G,HIST)&&!WARNED){WARNED=true;toast("Kan inte spara på den här enheten")}}
+var EB='<div style="margin-top:26px;padding-top:14px;border-top:1px solid var(--line,#24342c)"><button class="btn sec" data-a="endask" style="color:var(--red)">Avsluta spel</button></div>',app=document.getElementById("app"),ov=document.getElementById("ov");
+function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17221D" stroke="#2A3B33" stroke-width="2"/><circle cx="24" cy="24" r="16" fill="#E5484D"/><circle cx="24" cy="24" r="11" fill="#F2F6F3"/><circle cx="24" cy="24" r="6" fill="#2FB36B"/><circle cx="24" cy="24" r="2.4" fill="#E5484D"/></svg>'}
+/* ---------- setup ---------- */
+function setupView(){
+ var h='<div class="logo">'+logo()+'<div><h1>Dart</h1><p class="sub" style="margin:0">Poängräknare</p></div></div>';
+ if(G&&!G.over)h+='<div class="row"><button class="btn sec" data-a="resume">Fortsätt pågående match</button><button class="btn sec" data-a="endask" style="flex:0 0 auto;width:auto;color:var(--red)">Avsluta</button></div>';
+ h+='<h2>Spel</h2><div class="games">'+GAMES.map(function(g){return '<button class="gc" data-a="game" data-v="'+g.id+'" aria-pressed="'+(SETUP.game===g.id)+'"><b>'+g.name+'</b><span>'+g.desc+'</span></button>'}).join("")+'</div>';
+ if(SETUP.game==="x01"){
+  h+='<h2>Startpoäng</h2><div class="seg">'+[301,501,701].map(function(n){return '<button data-a="start" data-v="'+n+'" aria-pressed="'+(SETUP.start===n)+'">'+n+'</button>'}).join("")+'</div>';
+  h+='<label class="tg"><input type="checkbox" data-a="dbl"'+(SETUP.dbl?" checked":"")+'><span>Dubbel ut<small>Sista pilen måste vara en dubbel. Kvar 1 poäng är bust.</small></span></label>'}
+ h+='<h2>Matchlängd</h2><p class="sub">Bäst av antal leg'+(SETUP.sets>1?" per set":"")+'</p>'+boSeg("legs",SETUP.legs,[1,3,5,7,9])+'<label class="tg"><input type="checkbox" data-a="useset"'+(SETUP.sets>1?" checked":"")+'><span>Spela i set<small>'+(SETUP.sets>1?"Varje set avgörs i bäst av "+SETUP.legs+" leg.":"Flera leg blir ett set, och flera set en match.")+'</small></span></label>';
+ if(SETUP.sets>1)h+='<p class="sub" style="margin-top:10px">Bäst av antal set</p>'+boSeg("sets",SETUP.sets,[3,5,7,9]);
+ h+='<p class="sub" style="margin:8px 0 0">'+fmtText(SETUP)+'</p>';
+ h+='<h2>Spelare</h2>';
+ SETUP.names.forEach(function(n,i){h+='<div class="pl"><input data-a="name" data-i="'+i+'" maxlength="20" placeholder="Spelare '+(i+1)+'" value="'+esc(/^Spelare \d+$/.test(n)?"":n)+'" aria-label="Namn spelare '+(i+1)+'">'+(SETUP.names.length>1?'<button data-a="del" data-i="'+i+'" aria-label="Ta bort spelare">✕</button>':"")+'</div>'});
+ if(SETUP.names.length<8)h+='<button class="btn sec" data-a="add">+ Lägg till spelare</button>';
+ h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Scoreboard och historik'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
+ h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
+ h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
+ PLAY=false;wake();clearFx();app.innerHTML=h}
+function boSeg(a,cur,L){return '<div class="seg">'+L.map(function(n){return '<button data-a="'+a+'" data-v="'+n+'" aria-pressed="'+(cur===n)+'" style="min-width:52px" aria-label="Bäst av '+n+(a==="legs"?" leg":" set")+'">'+n+'</button>'}).join("")+'</div>'}
+function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
+/* ---------- core ---------- */
+function undo(){if(!G||!G.hist.length)return;if(G.over)HIST=HIST.filter(function(h){return h.id!==G.hid});E.undo(G);KP="";MULT=1;ov.hidden=true;clearFx();save();render()}
+function newGame(first,wins){
+ var names=SETUP.names.map(function(n,i){return (n||"").trim()||"Spelare "+(i+1)});
+ var same=G&&G.names&&G.names.join("|")===names.join("|")&&G.type===SETUP.game;
+ G=E.create({type:SETUP.game,start:SETUP.start,dbl:SETUP.dbl,legs:SETUP.legs,sets:SETUP.sets,names:names,first:first||0,wins:wins||(same?G.wins:null)});
+ KP="";MULT=1;save();render()}
+/* Tar emot händelsen från spelmotorn och sköter allt som syns och hörs. */
+function after(ev){
+ if(ev.ev==="reject"){toast(ev.msg||"Den poängen går inte att få");return}
+ MULT=1;if(ev.ev!=="dart")KP="";
+ var nm=ev.i==null?"":G.names[ev.i];
+ if(ev.ev==="match"){record();save();render();showWin();fx("win");say(nm+" vinner matchen!");return}
+ save();render();
+ if(ev.ev==="leg"){fx("leg",nm,"vinner legget"+(ev.total===180?" med 180":""));say(nm+" vinner legget")}
+ else if(ev.ev==="set"){fx("leg",nm,"vinner setet "+ev.legs.join("–"));say(nm+" vinner setet")}
+ else if(ev.ev==="bust"){toast("Bust! Poängen står kvar");say("Bust")}
+ else if(ev.ev==="score"){if(ev.total>=100)fx(ev.total===180?"max":"hi",String(ev.total),ev.total===180?"Maximum!":nm);say(ev.total?String(ev.total):"Ingen poäng")}
+ else if(ev.ev==="next")toast("Nästa: "+G.names[G.cur])}
+function record(){G.hid="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ HIST.push({id:G.hid,t:Date.now(),type:G.type,start:G.start,dbl:G.dbl,names:G.names.slice(),win:G.win,fmt:G.fmt,legs:G.legs.slice(),sets:G.sets.slice(),st:E.clone(G.st)})}
+function result(m){if(!m.fmt)return "";var a=m.fmt.sets>1?m.sets:m.fmt.legs>1?m.legs:null;return a?a.join("–"):""}
+function dec(x){return x==null?"–":x.toFixed(1).replace(".",",")}
+function showWin(){
+ var res=result(G),x=G.type==="x01";
+ ov.hidden=false;ov.innerHTML='<div class="box"><div style="font-size:34px">🎯</div><div class="w">'+esc(G.names[G.win])+' vinner!</div>'+(res&&G.names.length===2?'<div class="res">'+res+'</div>':"")
+ +(x?'<table class="ws"><tr><th></th><th>Snitt</th><th>Utgång</th><th>180</th><th>140+</th><th>100+</th></tr>'+G.names.map(function(n,i){var s=G.st[i];return '<tr><td>'+esc(n)+'</td><td>'+dec(E.avg(s))+'</td><td>'+(s.co||"–")+'</td><td>'+s.n180+'</td><td>'+s.n140+'</td><td>'+s.n100+'</td></tr>'}).join("")+'</table>':"")
+ +'<p>Vunna matcher i serien: '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">Revansch</button><button class="btn sec" data-a="undo">Ångra sista</button><button class="btn sec" data-a="menu">Ny match / inställningar</button></div>'}
+function askEnd(next){
+ clearFx();
+ var pos=G.fmt.sets>1?"Ställning i set: "+G.sets.join("–")+". ":G.fmt.legs>1?"Ställning i leg: "+G.legs.join("–")+". ":"";
+ ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Avsluta pågående match?</div><p>'+esc(G.names.join(" · "))+'<br>'+pos+'Matchen sparas inte i historiken.</p><button class="btn dng" data-a="'+(next||"endyes")+'">'+(next?"Avsluta och starta ny":"Ja, avsluta")+'</button><button class="btn sec" data-a="'+(next?"resume":"cclose")+'">Fortsätt spela</button></div>'}
+/* ---------- X01 ---------- */
+function x01Submit(){
+ var t=KP===""?0:+KP,p=G.p[G.cur],k=t===p.rem?E.outDarts(t,G.dbl):[];
+ if(k.length>1&&E.possible(t)){
+  ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Utgång på '+t+'!</div><p>Hur många pilar använde '+esc(G.names[G.cur])+' i omgången?</p><div class="row" style="margin-bottom:10px">'+k.map(function(n){return '<button class="btn" style="margin:0" data-a="outn" data-v="'+n+'">'+n+'</button>'}).join("")+'</div><button class="btn sec" data-a="cclose">Ändra poängen</button></div>';return}
+ sendTotal(t,k[0])}
+function sendTotal(t,k){
+ var ev=E.submitTotal(G,t,k);
+ if(ev.ev==="reject")ev.msg=ev.why==="checkout"?t+" går inte att gå ut på med dubbel":t+" går inte att få på tre pilar";
+ after(ev)}
+function x01View(){
+ var D=SETUP.entry==="dart"||G.tn.length>0,left=3-G.tn.length,sum=E.turnSum(G);
+ var h=topBar(G.start+(G.dbl?" · dubbel ut":""))+winsLine();
+ G.p.forEach(function(p,i){
+  var cur=i===G.cur&&!G.over,rem=cur?p.rem-sum:p.rem,co=cur?E.checkout(rem,left,G.dbl):null;
+  h+='<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<small>KASTAR</small>':'')+'</div><div class="big">'+rem+'</div><div class="st">'+legTag(i)+'Snitt '+dec(E.avg(G.st[i]))+' · Senast '+(p.last==null?"–":p.last)+'</div><div></div>'+(co?'<div class="co">Utgång: '+co+'</div>':"")+'</div>'});
+ h+='<div class="ent">'+[["total","Hel omgång"],["dart","Pil för pil"]].map(function(m){return '<button data-a="entry" data-v="'+m[0]+'" aria-pressed="'+(D===(m[0]==="dart"))+'">'+m[1]+'</button>'}).join("")+'</div>';
+ if(D){
+  h+='<div class="disp ds">'+[0,1,2].map(function(i){var d=G.tn[i];return '<i class="'+(d?"on":i===G.tn.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+'<b>'+sum+'</b></div>';
+  h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
+  h+='<div class="dp">';for(var n=1;n<=20;n++)h+='<button data-a="dt" data-v="'+n+'">'+n+'</button>';
+  h+='<button class="w2" data-a="dt" data-v="25"'+(MULT===3?" disabled":"")+'>'+(MULT===2?"Bull 50":"25")+'</button><button class="w3 miss" data-a="dt" data-v="0">Miss</button></div>';
+  app.innerHTML=h+EB;return}
+ var t=KP===""?0:+KP;
+ h+='<div class="disp"><span>Omgångens poäng</span><b id="kpd" class="'+(t>180?"bad":"")+'">'+(KP===""?"0":KP)+'</b></div>';
+ h+='<div class="qk">'+[26,41,45,60,81,85,100,140,180].map(function(n){return '<button data-a="q" data-v="'+n+'">'+n+'</button>'}).join("")+'</div>';
+ h+='<div class="kp">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="k" data-v="'+n+'">'+n+'</button>'}).join("")+'<button class="fn" data-a="kc">Rensa</button><button data-a="k" data-v="0">0</button><button class="fn" data-a="kb">⌫</button></div>';
+ h+='<div class="row"><button class="btn ok-big" id="okb" style="flex:2" data-a="x01ok"'+(t>180?" disabled":"")+'>'+(KP===""?"Inga poäng (0)":"OK: "+t)+'</button><button class="btn sec" data-a="calc">🧮 Räknare</button></div>'+(SAMPLE?'<div class="row"><button class="btn sec" data-a="photo">📷 Foto</button></div>':"");
+ app.innerHTML=h+EB}
+/* ---------- Cricket ---------- */
+var CN=E.CN;
+function cricketView(){
+ var h=topBar("Cricket")+winsLine();
+ h+='<table class="cr"><tr><th></th>'+G.p.map(function(p,i){return '<th class="'+(i===G.cur?"cur":"")+'">'+esc(G.names[i])+legTag(i)+'<small>'+p.pts+'</small></th>'}).join("")+'</tr>';
+ CN.forEach(function(n){
+  var allClosed=G.p.every(function(q){return q.m[n]>=3});
+  h+='<tr><td class="t">'+(n===25?"B":n)+'</td>'+G.p.map(function(p,i){var m=p.m[n];return '<td class="'+(m>=3?"cl":"x")+(i===G.cur?" cur":"")+'" style="'+(allClosed?"opacity:.45":"")+'">'+["·","/","✕","⊗"][m]+'</td>'}).join("")+'</tr>'});
+ h+='</table>';
+ h+='<div class="dn">'+esc(G.names[G.cur])+' · pil <b>'+(G.darts+1)+'</b> av 3</div>';
+ h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
+ h+='<div class="tgt">'+CN.map(function(n){var off=n===25&&MULT===3;return '<button data-a="ct" data-v="'+n+'"'+(off?' class="off" disabled':'')+'>'+(n===25?"Bull":n)+'</button>'}).join("")+'<button class="miss" data-a="ct" data-v="0">Miss</button></div>';
+ h+='<div class="row"><button class="btn sec" data-a="endturn">Nästa spelare</button></div>';
+ app.innerHTML=h+EB}
+/* ---------- Around the clock ---------- */
+function clockLab(t){return t===21?"Bull":String(t)}
+function clockView(){
+ var h=topBar("Around the Clock")+winsLine();
+ G.p.forEach(function(p,i){var cur=i===G.cur;
+  h+='<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<small>KASTAR</small>':"")+'</div><div class="big">'+clockLab(p.t)+'</div><div class="st">'+legTag(i)+'Träffar '+p.h+'</div><div></div><div class="prog"><i style="width:'+Math.min(100,(p.t-1)/21*100)+'%"></i></div></div>'});
+ var p=G.p[G.cur];
+ h+='<div class="dn">'+esc(G.names[G.cur])+' · pil <b>'+(G.darts+1)+'</b> av 3 · sikta på <b>'+clockLab(p.t)+'</b></div>';
+ h+='<div class="hit"><button data-a="hit">Träff</button><button class="m" data-a="miss">Miss</button></div>';
+ h+='<div class="row"><button class="btn sec" data-a="endturn">Nästa spelare</button></div>';
+ app.innerHTML=h+EB}
+/* ---------- common ---------- */
+function topBar(t){return '<div class="bar"><button class="btn sec sm" data-a="menu">‹ Meny</button><b>'+esc(t)+'</b><button class="btn sec sm" data-a="undo"'+(G.hist.length?"":" disabled")+'>↶ Ångra</button></div>'}
+function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,m=f.sets>1||f.legs>1;
+ return (m?'<div class="fm">'+(f.sets>1?'<b>Set '+(G.setIdx+1)+'</b> · ':"")+'<b>Leg '+(G.legIdx+1)+'</b> · först till '+(f.sets>1?E.need(f.sets)+' set, '+E.need(f.legs)+' leg per set':E.need(f.legs)+' leg')+'</div>':"")
+ +(any?'<div class="wins">'+G.names.map(function(n,i){return '<span>'+esc(n)+': '+G.wins[i]+(G.wins[i]===1?' vunnen match':' vunna matcher')+'</span>'}).join("")+'</div>':"")}
+function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set · '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
+function render(){if(!G)return setupView();PLAY=!G.over;wake();
+ if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView()}
+var tt=null;
+function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}
+/* ---------- skärm, röst och animation ---------- */
+var CANWAKE="wakeLock"in navigator,CANVOICE="speechSynthesis"in window&&"SpeechSynthesisUtterance"in window,PLAY=false,WL=null,WLP=false;
+function wake(){
+ var want=PLAY&&SETUP.wake&&CANWAKE&&document.visibilityState==="visible";
+ if(want&&!WL&&!WLP){WLP=true;navigator.wakeLock.request("screen").then(function(l){WLP=false;WL=l;l.addEventListener("release",function(){if(WL===l)WL=null});if(!PLAY||!SETUP.wake)wake()}).catch(function(){WLP=false})}
+ else if(!(PLAY&&SETUP.wake)&&WL){var l=WL;WL=null;l.release().catch(function(){})}}
+document.addEventListener("visibilitychange",wake);
+function say(t){if(!SETUP.voice||!CANVOICE)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="sv-SE";var v=speechSynthesis.getVoices().filter(function(x){return /^sv/i.test(x.lang)})[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+var fxT=null;
+function clearFx(){clearTimeout(fxT);["#fx",".toast"].forEach(function(q){var o=document.querySelector(q);if(o)o.remove()})}
+function fx(kind,big,small){
+ clearFx();var d=document.createElement("div");d.id="fx";d.className=kind;d.setAttribute("aria-hidden","true");
+ var h="",n=kind==="win"?70:kind==="max"?44:0,C=["#F5B83D","#2FB36B","#E5484D","#F2F6F3"];
+ for(var i=0;i<n;i++)h+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+C[i%4]+';animation-delay:'+(Math.random()*.7).toFixed(2)+'s;animation-duration:'+(1.6+Math.random()*1.2).toFixed(2)+'s;--r:'+Math.round(Math.random()*900-450)+'deg;--x:'+Math.round(Math.random()*120-60)+'px"></i>';
+ if(big)h+='<div class="fxb"><b>'+esc(big)+'</b><span>'+esc(small||"")+'</span></div>';
+ d.innerHTML=h;document.body.appendChild(d);fxT=setTimeout(clearFx,kind==="win"?3600:kind==="max"?2400:kind==="leg"?1900:1200)}
+/* ---------- calculator ---------- */
+var CALC="";
+function calcRes(){var e=CALC.replace(/[+\-×]+$/,"");if(!/^\d+([+\-×]\d+)*$/.test(e))return null;
+ return e.replace(/-/g,"+-").split("+").reduce(function(a,t){var neg=t[0]==="-";return a+(neg?-1:1)*(neg?t.slice(1):t).split("×").reduce(function(x,y){return x*+y},1)},0)}
+function calcView(){
+ var r=calcRes(),ok=r!==null&&r>=0&&r<=180&&Math.floor(r)===r;
+ var keys=["7","8","9","×","4","5","6","−","1","2","3","+","C","0","⌫","="];
+ ov.hidden=false;
+ ov.innerHTML='<div class="cc"><div class="sc"><div class="ex">'+esc(CALC.replace(/-/g,"−")||" ")+'</div><div class="rs">'+(r===null?"0":r)+'</div></div><div class="kp">'+keys.map(function(k){var op=/[×−+=]/.test(k);return '<button class="'+(op?"op":"")+'" data-a="ck" data-v="'+k+'">'+k+'</button>'}).join("")+'</div><div class="acts"><button class="btn sec" data-a="cclose">Stäng</button><button class="btn" data-a="cuse"'+(ok?"":" disabled")+'>Använd'+(ok?" "+r:"")+'</button></div></div>'}
+function calcKey(k){
+ var last=CALC.slice(-1),isOp=/[+\-×]/.test(last);
+ if(k==="C")CALC="";
+ else if(k==="⌫")CALC=CALC.slice(0,-1);
+ else if(k==="="){var r=calcRes();if(r!==null)CALC=String(r)}
+ else if(/[0-9]/.test(k)){if(CALC.length<24)CALC+=k}
+ else{var o=k==="−"?"-":k;if(!CALC)return;if(isOp)CALC=CALC.slice(0,-1)+o;else CALC+=o}
+ calcView()}
+/* ---------- scoreboard ---------- */
+function gLab(h){return h.type==="x01"?h.start+(h.dbl?" dubbel ut":""):h.type==="cricket"?"Cricket":"Around the Clock"}
+function statsView(){
+ var L=HIST.filter(function(h){return SF==="alla"||h.type===SF}),S={};
+ L.forEach(function(h){h.names.forEach(function(n,i){var k=n.trim().toLowerCase(),s=S[k]||(S[k]={n:n,p:0,w:0});s.n=n;s.p++;if(i===h.win)s.w++})});
+ var R=Object.keys(S).map(function(k){return S[k]}).sort(function(a,b){return b.w-a.w||(b.w/b.p)-(a.w/a.p)||b.p-a.p||(a.n.toLowerCase()<b.n.toLowerCase()?-1:1)});
+ var h='<div class="bar"><button class="btn sec sm" data-a="statsback">‹ Meny</button><b>Scoreboard</b><span style="width:70px"></span></div>';
+ h+='<div class="seg" style="margin-bottom:10px">'+[["alla","Alla"],["x01","301–701"],["cricket","Cricket"],["clock","Clock"]].map(function(f){return '<button data-a="sf" data-v="'+f[0]+'" aria-pressed="'+(SF===f[0])+'" style="font-size:14px;min-width:60px">'+f[1]+'</button>'}).join("")+'</div>';
+ if(!L.length)h+='<div class="pc"><div class="st" style="grid-column:1/-1">Inga avslutade matcher än. Spela klart en match så dyker den upp här.</div></div>';
+ else{
+  h+='<table class="sb"><tr><th></th><th>Spelare</th><th>Spelade</th><th>Vinster</th><th>Vinst%</th></tr>'+R.map(function(s,i){return '<tr'+(i===0?' class="top"':'')+'><td>'+(i+1)+'</td><td class="nm">'+esc(s.n)+'</td><td>'+s.p+'</td><td><b>'+s.w+'</b></td><td>'+Math.round(s.w/s.p*100)+'%</td></tr>'}).join("")+'</table>';
+  h+='<h2>Historik</h2>'+L.slice().reverse().slice(0,100).map(function(m){
+   var d=new Date(m.t),ds=d.toLocaleDateString("sv-SE",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
+   return '<div class="pc"><div class="n">🏆 '+esc(m.names[m.win])+'</div><div class="st" style="text-align:right">'+esc(gLab(m))+'</div><div class="st">'+esc(m.names.join(" · "))+(result(m)?' · '+result(m):"")+'</div><div class="st" style="text-align:right">'+ds+'</div></div>'}).join("");
+  h+='<div style="height:8px"></div><button class="btn sec" data-a="clearhist">Rensa historik</button>'}
+ app.innerHTML=h}
+/* ---------- photo ---------- */
+var SAMPLE=null,PH=null,PAB=null;
+(async function(){try{if(typeof claude==="undefined"||!claude.use)return;var s=await claude.use("sample");if(!s)return;var l=await s.limits();if(l&&l.images){SAMPLE=s;if(G&&!G.over&&G.type==="x01")render()}}catch(e){}})();
+function segScore(s){if(s==="M"||!s)return 0;if(s==="50")return 50;if(s==="25")return 25;var m=/^([SDT])(\d+)$/.exec(s);return m?(m[1]==="S"?1:m[1]==="D"?2:3)*(+m[2]):0}
+function segOpts(sel){var h='<option value="M">Miss / ingen pil (0)</option><option value="50"'+(sel==="50"?" selected":"")+'>Bull (50)</option><option value="25"'+(sel==="25"?" selected":"")+'>Outer bull (25)</option>';
+ [["T","Trippel"],["D","Dubbel"],["S","Single"]].forEach(function(g){h+='<optgroup label="'+g[1]+'">';for(var n=20;n>=1;n--){var v=g[0]+n;h+='<option value="'+v+'"'+(v===sel?" selected":"")+'>'+g[1]+" "+n+" ("+segScore(v)+")</option>"}h+="</optgroup>"});return h}
+function photoView(){
+ if(!PH){ov.hidden=true;return}
+ var h='<div class="ph"><h3>Foto av tavlan</h3>'+(PH.url?'<img alt="Foto av dartskivan" src="'+PH.url+'">':"");
+ if(PH.st==="loading")h+='<div class="spin">Claude läser av pilarna…</div><div class="acts"><button class="btn sec" data-a="pclose">Avbryt</button></div>';
+ else{
+  if(PH.st==="err")h+='<div class="nt" style="color:var(--red)">'+esc(PH.note)+'</div>';
+  else h+='<div class="nt">Kontrollera pilarna och rätta om något är fel. '+esc(PH.note||"")+'</div>';
+  for(var i=0;i<3;i++)h+='<select data-a="pd" data-i="'+i+'" aria-label="Pil '+(i+1)+'">'+segOpts(PH.d[i])+'</select>';
+  var tot=PH.d.reduce(function(a,s){return a+segScore(s)},0);
+  h+='<div class="tot"><span style="color:var(--mut)">Omgångens poäng</span><b id="ptot">'+tot+'</b></div><div class="acts"><button class="btn sec" data-a="pclose">Stäng</button><button class="btn" data-a="puse">Använd '+tot+'</button></div>'}
+ ov.hidden=false;ov.innerHTML=h+'</div>'}
+function resizeBlob(file){return new Promise(function(res){
+ var fin=false;function done(b){if(fin)return;fin=true;res(b||file)}
+ setTimeout(function(){done()},4000);
+ try{
+  var go=function(src,w,h){var k=Math.min(1,896/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(src,0,0,c.width,c.height);c.toBlob(done,"image/jpeg",.78)};
+  if(window.createImageBitmap)createImageBitmap(file,{imageOrientation:"from-image"}).then(function(b){go(b,b.width,b.height)}).catch(function(){done()});
+  else{var im=new Image();im.onload=function(){go(im,im.naturalWidth,im.naturalHeight)};im.onerror=function(){done()};im.src=URL.createObjectURL(file)}
+ }catch(e){done()}})}
+async function readBoard(file){
+ if(PAB)PAB.abort();PAB=new AbortController();
+ PH={st:"loading",d:["M","M","M"],note:"",url:URL.createObjectURL(file)};photoView();
+ var blob=await resizeBlob(file);
+ var q='Dartskiva med upp till 3 pilar. Ange vilket fält varje pilspets sitter i. Siffrorna medurs från toppen: 20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5 (skivan kan vara roterad, gå efter siffrorna). Yttre smala ringen = dubbel, inre smala = trippel, röd mitt = 50, grön ring = 25. Pil utanför skivan eller dubbelringen = M. Svara ENDAST med JSON: {"darts":["T20","S5","D16"],"note":"kort svensk mening om osäkerhet"}. Fältformat: S/D/T+1-20, "25", "50" eller "M". Inga pilar: {"darts":[],"note":"Hittade inga pilar"}.';
+ try{
+  var r=await SAMPLE.json(q,{images:[blob],modelTier:"default",signal:PAB.signal,cache:false});
+  if(!PH)return;
+  var d=(r&&r.darts||[]).slice(0,3).map(function(s){s=String(s).toUpperCase();return /^([SDT](20|1\d|[1-9])|25|50|M)$/.test(s)?s:"M"});
+  while(d.length<3)d.push("M");
+  PH.st="done";PH.d=d;PH.note=r&&r.note||""
+ }catch(e){if(!PH)return;if(e&&e.name==="AbortError")return;PH.st="err";PH.note=e&&e.code==="not_granted"?"Fotoavläsningen är inte tillåten här. Mata in poängen manuellt.":"Kunde inte läsa av bilden just nu. Rätta pilarna själv nedan eller försök igen."}
+ photoView()}
+/* ---------- events ---------- */
+document.addEventListener("click",function(e){
+ var b=e.target.closest("[data-a]");if(!b||b.tagName==="INPUT")return;var a=b.dataset.a,v=b.dataset.v;
+ if(a==="game"){SETUP.game=v;save();setupView()}
+ else if(a==="start"){SETUP.start=+v;save();setupView()}
+ else if(a==="add"){SETUP.names.push("");save();setupView();var ins=document.querySelectorAll("input[data-a=name]");if(ins.length)ins[ins.length-1].focus()}
+ else if(a==="del"){SETUP.names.splice(+b.dataset.i,1);save();setupView()}
+ else if(a==="start-game"){if(G&&!G.over)askEnd("startyes");else newGame()}
+ else if(a==="startyes"){ov.hidden=true;newGame()}
+ else if(a==="legs"){SETUP.legs=+v;save();setupView()}
+ else if(a==="sets"){SETUP.sets=+v;save();setupView()}
+ else if(a==="entry"){if(v==="total"&&G.tn.length){toast("Kasta klart omgången först, eller ångra pilarna")}else{SETUP.entry=v;KP="";MULT=1;save();render()}}
+ else if(a==="dt"){after(E.throwDart(G,+v,MULT))}
+ else if(a==="outn"){ov.hidden=true;sendTotal(+KP,+v)}
+ else if(a==="resume"){ov.hidden=true;render()}
+ else if(a==="endask"){askEnd()}
+ else if(a==="endyes"){ov.hidden=true;G=null;KP="";save();setupView()}
+ else if(a==="menu"){ov.hidden=true;if(G&&!G.over){setupView()}else{G=null;save();setupView()}}
+ else if(a==="rematch"){ov.hidden=true;clearFx();var w=G.wins,nm=G.names,st=G.start,db=G.dbl,ty=G.type,first=(G.win+1)%nm.length;SETUP.legs=G.fmt.legs;SETUP.sets=G.fmt.sets;
+  SETUP.game=ty;SETUP.start=st;SETUP.dbl=db;SETUP.names=nm.slice();newGame(first,w)}
+ else if(a==="undo"){undo()}
+ else if(a==="k"){if(KP.length<3){KP=(KP==="0"?"":KP)+v;render()}}
+ else if(a==="q"){KP=v;render()}
+ else if(a==="kc"){KP="";render()}
+ else if(a==="kb"){KP=KP.slice(0,-1);render()}
+ else if(a==="stats"){SF="alla";statsView()}
+ else if(a==="statsback"){setupView()}
+ else if(a==="sf"){SF=v;statsView()}
+ else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Rensa historik?</div><p>Alla sparade matcher och hela scoreboarden tas bort. Det går inte att ångra.</p><button class="btn dng" data-a="clearyes">Ja, rensa</button><button class="btn sec" data-a="cclose">Avbryt</button></div>'}
+ else if(a==="clearyes"){HIST=[];ov.hidden=true;save();statsView()}
+  else if(a==="photo"){document.getElementById("pf").click()}
+ else if(a==="pclose"){if(PAB)PAB.abort();PH=null;ov.hidden=true}
+ else if(a==="puse"){var tt2=PH.d.reduce(function(s,x){return s+segScore(x)},0);if(tt2<=180){KP=tt2?String(tt2):"";if(PAB)PAB.abort();PH=null;ov.hidden=true;render()}}
+ else if(a==="x01ok"){x01Submit()}
+ else if(a==="calc"){CALC=KP;calcView()}
+ else if(a==="ck"){calcKey(v)}
+ else if(a==="cclose"){ov.hidden=true}
+ else if(a==="cuse"){var r=calcRes();if(r!==null&&r>=0&&r<=180&&Math.floor(r)===r){KP=String(r);ov.hidden=true;render()}}
+ else if(a==="mult"){MULT=+v;render()}
+ else if(a==="ct"){after(E.cricketDart(G,+v,MULT))}
+ else if(a==="endturn"){after(E.endTurn(G))}
+ else if(a==="hit"){after(E.clockHit(G,true))}
+ else if(a==="miss"){after(E.clockHit(G,false))}
+});
+document.getElementById("pf").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];e.target.value="";if(f&&SAMPLE)readBoard(f)});
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="pd"&&PH){PH.d[+t.dataset.i]=t.value;var tot=PH.d.reduce(function(s,x){return s+segScore(x)},0);document.getElementById("ptot").textContent=tot;var u=document.querySelector('[data-a=puse]');u.textContent="Använd "+tot}});
+document.addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"){SETUP.names[+t.dataset.i]=t.value;save()}});
+document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="dbl"){SETUP.dbl=t.checked;save()}
+ else if(t.dataset&&t.dataset.a==="useset"){SETUP.sets=t.checked?3:1;if(t.checked&&SETUP.legs===1)SETUP.legs=3;save();setupView()}
+ else if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();if(t.checked)say("Röstutrop på")}
+ else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
+document.addEventListener("focusin",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="name"&&/^Spelare \d+$/.test(t.value)){t.value="";SETUP.names[+t.dataset.i]="";save()}});
+load();
+setupView();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
