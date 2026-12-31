@@ -59,7 +59,7 @@ function hint(){SB.textContent=T("Press OK on the remote for sound");SB.style.di
 ["click","keydown","touchend"].forEach(function(t){document.addEventListener(t,function(){DartSound.unlock();setTimeout(hint,300)},true)});
 /* ---------- kommentatorn: inspelade rop i rost/1–16.mp3 ---------- */
 var spSeen=null,lastCall={};
-function preload(){for(var i=1;i<=16;i++)DartSound.load("r"+i,"rost/"+i+".mp3")}
+function preload(){for(var i=1;i<=16;i++)DartSound.load("r"+i,"rost/"+i+".mp3?v=2")}
 function one(k,L){var i=Math.floor(Math.random()*L.length);if(L.length>1&&L[i]===lastCall[k])i=(i+1)%L.length;lastCall[k]=L[i];return [L[i]]}
 /* ropet kommer när pilen har slagit in */
 function call(p,m){
