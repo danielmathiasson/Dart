@@ -2,13 +2,13 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.9.0";
+var APPVER="2.10.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function(){throw 0}},E),WARNED=false;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function load(){var s=STORE.load();if(s.setup)SETUP=Object.assign(SETUP,s.setup);if(s.game)G=s.game;if(s.hist)HIST=s.hist;if(!SETUP.vl)SETUP.vl=I18N.lang}
-function save(){if(!STORE.save(SETUP,G,HIST)&&!WARNED){WARNED=true;toast(T("Cannot save on this device"))}}
+function save(){tvPush();if(!STORE.save(SETUP,G,HIST)&&!WARNED){WARNED=true;toast(T("Cannot save on this device"))}}
 var app=document.getElementById("app"),ov=document.getElementById("ov");
 function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17221D" stroke="#2A3B33" stroke-width="2"/><circle cx="24" cy="24" r="16" fill="#E5484D"/><circle cx="24" cy="24" r="11" fill="#F2F6F3"/><circle cx="24" cy="24" r="6" fill="#2FB36B"/><circle cx="24" cy="24" r="2.4" fill="#E5484D"/></svg>'}
 /* ---------- setup ---------- */
@@ -69,7 +69,7 @@ function settingsView(){
  h+='<section class="card"><h2>'+T("Language")+'</h2><div class="seg">'+LANGS.map(function(l){return '<button data-a="lang" data-v="'+l[0]+'" lang="'+l[0]+'" aria-pressed="'+(I18N.lang===l[0])+'" style="font-size:16px">'+l[1]+'</button>'}).join("")+'</div></section><section class="card"><h2>'+T("Commentator")+'</h2>'+tgl("voice",SETUP.voice&&CANVOICE,T("Voice calls"),CANVOICE?T("Calls out scores, big hits and winners."):no,!CANVOICE);
  if(SETUP.voice&&CANVOICE)h+='<div class="vl">'+opt(T("Voice"),"vl",SETUP.vl,LANGS)+'</div>'+(DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">'+T("No male voice for this language on your phone.")+(SETUP.vl==="en"?"":" "+T("Try English."))+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">'+T("Listen")+'</button>';
  h+='</section><section class="card"><h2>'+T("Sound and screen")+'</h2>'+tgl("snd",SETUP.snd,T("Sound effects"),T("Darts hitting the board and a fanfare for the winner."))+tgl("wake",SETUP.wake&&CANWAKE,T("Keep screen on"),CANWAKE?T("The screen stays on during a match."):no,!CANWAKE)+'</section>';
- h+='<section class="card"><h2>'+T("Backup")+'</h2><p class="sub">'+T("Everything is stored on this device only. Save a file to move to a new phone.")+'</p><div class="row"><button class="btn sec" data-a="export">'+T("Save file")+'</button><button class="btn sec" data-a="import">'+T("Load file")+'</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">'+T("Clear history")+'</button>':"")+'</section><p class="ver">DartPocket '+APPVER+'</p>';
+ h+=tvCard()+'<section class="card"><h2>'+T("Backup")+'</h2><p class="sub">'+T("Everything is stored on this device only. Save a file to move to a new phone.")+'</p><div class="row"><button class="btn sec" data-a="export">'+T("Save file")+'</button><button class="btn sec" data-a="import">'+T("Load file")+'</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">'+T("Clear history")+'</button>':"")+'</section><p class="ver">DartPocket '+APPVER+'</p>';
  leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?T("Best of {0} sets: first to {1}. Each set: first to {2} legs.",f.sets,E.need(f.sets),E.need(f.legs)):f.legs>1?T("Best of {0} legs: first to {1}.",f.legs,E.need(f.legs)):T("A single leg decides the match.")}
 /* ---------- core ---------- */
@@ -87,6 +87,7 @@ function after(ev,dart,bot){
  clearFx();
  if(ev.ev==="reject"){toast(ev.msg||T("That score is not possible"));return}
  MULT=1;if(ev.ev!=="dart")KP="";
+ if(ev.ev==="leg"||ev.ev==="set"||ev.ev==="bust"||(ev.ev==="score"&&ev.total>=100)){tvEvent(ev.ev,ev.total);TVEV.w=G.names[ev.i]}
  var nm=ev.i==null?"":G.names[ev.i];
  if(ev.ev==="match"){record();cupResult();save();render();ov.hidden=true;winScene(dart||(G.type==="clock"?{n:25,m:2}:null));say("win",nm);return}
  save();render();
@@ -356,6 +357,6 @@ ov.addEventListener("click",function(e){if(e.target===ov&&SHEET)closeSheet()});
 document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.a==="voice"){SETUP.voice=t.checked;save();settingsView();say("test");if(t.checked)snd("max")}
  else if(t.dataset&&t.dataset.a==="snd"){SETUP.snd=t.checked;save();if(t.checked)snd("t20");else DartSound.stop()}
  else if(t.dataset&&t.dataset.a==="wake"){SETUP.wake=t.checked;save()}});
-load();loadPlayers();loadCups();
+load();loadPlayers();loadCups();tvLoad();
 setupView();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

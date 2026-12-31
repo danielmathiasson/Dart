@@ -1,0 +1,55 @@
+/* DartPocket – TV-läge, mobilens del. Skickar ställningen till en databas som TV-sidan (tv/) lyssnar på.
+   Bara den som slagit på TV-läget skickar något: spelarnamn och ställning, aldrig bilder eller historik.
+   Allt sköts i bakgrunden: utan nät spelar man som vanligt och TV:n hinner i kapp när nätet är tillbaka. */
+var TVC=window.DartTVCfg||{},TVK="dart-tv",TV={on:false,code:"",rt:""},TVS="",TVT=null,TVBUSY=false,TVSENT,TVTOK=null,TVEV={i:0,k:"",n:0},TVFAIL=0;
+var TVOK=(function(){if(!TVC.url||!TVC.key||!window.fetch)return false;if(/[?&]tvtest\b/.test(location.search))try{localStorage.setItem("dart-tvtest","1")}catch(e){}
+ var f=null;try{f=localStorage.getItem("dart-tvtest")}catch(e){}return !!TVC.live||f==="1"})();
+function tvStore(){try{localStorage.setItem(TVK,JSON.stringify(TV))}catch(e){}}
+function tvCode(){var a=new Uint32Array(1);crypto.getRandomValues(a);return ("00000"+a[0]%1000000).slice(-6)}
+function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s&&/^\d{6}$/.test(s.code))TV={on:!!s.on,code:s.code,rt:String(s.rt||"")}}catch(e){}if(TV.on)tvPush()}
+/* ---------- det som visas ---------- */
+function tvCup(t){
+ var s=CU.status(t),nm=function(i){return i===null||i===undefined?"":pn(t,i)},m=s.next[0],o={n:t.name,done:s.done,tot:s.total,adv:t.adv,win:s.over?(s.win!==null?[nm(s.win)]:t.gs.map(function(_,g){return nm(CU.table(t,g)[0].i)})):null,next:m?[nm(m.a),nm(m.b),matchLab(t,m)]:null};
+ o.gs=t.gs.map(function(_,g){return CU.table(t,g).map(function(r){return [nm(r.i),r.p,r.w,r.d,r.pts]})});
+ if(CU.hasKO(t)){o.ko=[];for(var r=0;r<t.rounds;r++){var M=t.m.filter(function(x){return x.k===r&&!x.br}).sort(function(a,b){return a.s-b.s});o.ko.push([stageName(t,M[0]),M.map(function(x){return [nm(x.a),nm(x.b),x.res?x.res.l:null,x.bye?1:0]})])}
+  var b=CU.byId(t,"br");if(b)o.br=[nm(b.a),nm(b.b),b.res?b.res.l:null]}
+ return o}
+function tvState(){
+ if(G){
+  var x=G.type==="x01",sum=x?E.turnSum(G):0,t=cupNow(),f=G.fmt;
+  return {v:1,l:I18N.lang,ev:TVEV,m:{ty:G.type,lab:(t?t.name+" · "+cupLab()+" · ":"")+(x?G.start+(G.dbl?" "+T("double out"):""):G.type==="cricket"?"Cricket":"Around the Clock"),fin:cupFinal()?1:0,fmt:[f.legs,f.sets],leg:G.legIdx+1,set:G.setIdx+1,cur:G.cur,win:G.over?G.win:-1,
+   p:G.p.map(function(p,i){var c=i===G.cur&&!G.over,o={n:G.names[i],b:isBot(i)?1:0,l:G.legs[i],s:G.sets[i]};
+    if(x){o.r=c?p.rem-sum:p.rem;o.a=E.avg(G.st[i]);o.t=p.last;o.c=c?E.checkout(o.r,3-G.tn.length,G.dbl):null;o.h=G.st[i].n180;o.k=G.st[i].co}
+    else if(G.type==="cricket"){o.r=p.pts;o.m=E.CN.map(function(n){return Math.min(3,p.m[n])})}
+    else{o.r=Math.min(21,p.t)}
+    return o}),
+   d:x?G.tn.map(E.dartLab):G.darts}}}
+ var c=CT&&cupById(CT);return c?{v:1,l:I18N.lang,ev:TVEV,c:tvCup(c)}:null}
+function tvEvent(k,n){TVEV={i:TVEV.i+1,k:k,n:n||0}}
+/* ---------- sändning ---------- */
+function tvPush(){if(!TVOK||!TV.on)return;clearTimeout(TVT);TVT=setTimeout(tvSend,120)}
+function tvJson(r){return r.json().then(function(j){if(!r.ok)throw {st:r.status,j:j};return j})}
+function tvToken(){
+ if(TVTOK&&TVTOK.x>Date.now())return Promise.resolve(TVTOK);
+ var keep=function(id,uid,rt,sec){TVTOK={id:id,u:uid,x:Date.now()+(+sec-120)*1000};TV.rt=rt;tvStore();return TVTOK},
+  fresh=function(){return fetch((TVC.auth||"https://identitytoolkit.googleapis.com/v1")+"/accounts:signUp?key="+TVC.key,{method:"POST",headers:{"Content-Type":"application/json"},body:'{"returnSecureToken":true}'}).then(tvJson).then(function(j){return keep(j.idToken,j.localId,j.refreshToken,j.expiresIn)})};
+ if(!TV.rt)return fresh();
+ return fetch((TVC.tok||"https://securetoken.googleapis.com/v1")+"/token?key="+TVC.key,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(TV.rt)}).then(tvJson).then(function(j){return keep(j.id_token,j.user_id,j.refresh_token,j.expires_in)},function(e){if(e&&e.st===400){TV.rt="";return fresh()}throw e})}
+function tvWrite(code,d){return tvToken().then(function(k){return fetch(TVC.url+"/rooms/"+code+".json?auth="+encodeURIComponent(k.id),d===null?{method:"DELETE"}:{method:"PUT",body:JSON.stringify({u:k.u,t:{".sv":"timestamp"},d:d})})}).then(function(r){if(!r.ok)throw {st:r.status}})}
+function tvSend(){
+ if(!TV.on||TVBUSY)return;var s=tvState(),d=s?JSON.stringify(s):null;if(d===TVSENT)return;
+ var code=TV.code;TVBUSY=true;
+ tvWrite(code,d).then(function(){TVFAIL=0;TVBUSY=false;if(code===TV.code)TVSENT=d;tvStat("ok");tvSend()},function(e){
+  TVBUSY=false;TVFAIL++;
+  if(e&&e.st===401){TVTOK=null;if(TVFAIL===2&&TVSENT===undefined){TV.code=tvCode();tvStore();if(document.getElementById("tvc"))settingsView()}} /* koden är upptagen: ta en ny */
+  tvStat("err");clearTimeout(TVT);TVT=setTimeout(tvSend,Math.min(30000,1000*Math.pow(2,Math.min(TVFAIL,5))))})}
+function tvStat(s){TVS=s;var o=document.getElementById("tvs");if(o){o.textContent=tvStatText();o.className="tvs "+s}}
+function tvStatText(){return TVS==="ok"?T("Connected"):TVS==="err"?T("No connection. Trying again …"):T("Connecting …")}
+function tvClear(code){clearTimeout(TVT);TVSENT=undefined;TVS="";tvWrite(code,null).catch(function(){})}
+addEventListener("online",tvPush);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")tvPush()});
+/* ---------- inställningar ---------- */
+function tvCard(){
+ if(!TVOK)return "";
+ return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+TV.code.slice(0,3)+" "+TV.code.slice(3)+'</strong><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div><button class="btn sec" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
+document.addEventListener("change",function(e){if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.code)TV.code=tvCode();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else tvClear(TV.code);settingsView()});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-a=tvnew]");if(!b)return;var o=TV.code;TV.code=tvCode();tvStore();tvClear(o);tvPush();settingsView()});

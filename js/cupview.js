@@ -1,7 +1,7 @@
 /* DartPocket – turneringsvyer. Använder motorn i cup.js och hjälpfunktioner från app.js och players.js. */
 var CU=window.DartCup,CUPS=[],CT=null,CTAB="m",DR=null,CM=null,PEND=null;
 function loadCups(){CUPS=(STORE.loadCups()||[]).filter(CU.valid)}
-function saveCups(){if(!STORE.saveCups(CUPS))toast(T("No space left to save more"))}
+function saveCups(){tvPush();if(!STORE.saveCups(CUPS))toast(T("No space left to save more"))}
 function cupById(id){return CUPS.filter(function(t){return t.id===id})[0]||null}
 function cupNow(){return G&&G.cup?cupById(G.cup.t):null}
 var FM={rr:["Round robin","Everyone plays everyone."],grp:["Groups","Several groups, one winner in each."],ko:["Knockout","Lose and you are out."],gko:["Groups and knockout","The best in each group go through."]};
@@ -62,7 +62,7 @@ function bracketHtml(t){
   for(var i=0;i<M.length;i+=2)h+=M[i+1]?'<div class="pr">'+box(M[i])+box(M[i+1])+'</div>':'<div class="pr one">'+box(M[i])+'</div>';h+='</div></div>'}
  h+='</div></div>';var b=CU.byId(t,"br");if(b)h+='<h2>'+T("Bronze match")+'</h2><div class="brz">'+box(b)+'</div>';return h}
 function cupView(){
- nav("cup");var t=cupById(CT);if(!t)return cupsView();
+ nav("cup");var t=cupById(CT);if(!t)return cupsView();tvPush();
  var s=CU.status(t),tabs=[["m",T("Matches")]];if(t.gs.length)tabs.push(["t",T(t.gs.length>1?"Groups":"Table")]);if(t.fmt==="ko"||t.fmt==="gko")tabs.push(["b",T("Bracket")]);
  if(!tabs.some(function(x){return x[0]===CTAB}))CTAB="m";
  var h=top2("cup",t.name),n=s.next[0],live=G&&!G.over&&G.cup&&G.cup.t===t.id?CU.byId(t,G.cup.m):null;

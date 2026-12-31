@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "!data.exists() || data.child('t').val() > now - 43200000",
+        ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('t').val() < now - 43200000)",
+        ".validate": "newData.hasChildren(['u', 't', 'd'])",
+        "u": { ".validate": "newData.val() === auth.uid" },
+        "t": { ".validate": "newData.val() === now" },
+        "d": { ".validate": "newData.isString() && newData.val().length < 30000" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -14,6 +14,9 @@ Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 - `js/cupview.js` – vyer för turneringar
 - `js/players.js` – vyer för spelare och statistik
 - `js/app.js` – vyer och knappar
+- `js/tv.js`, `js/tvcfg.js` – TV-läget på mobilen: skickar ställningen till Firebase Realtime Database
+- `tv/` – sidan som visas på TV:n (dartpocket.com/tv)
+- `database.rules.json` – säkerhetsregler, klistras in i Firebase-konsolen
 - `sw.js` – offline. **Höj `VERSION` vid varje publicering**, annars får användarna inte uppdateringen.
 
 Test: `node --test tests/*.test.js`
@@ -24,5 +27,5 @@ Test: `node --test tests/*.test.js`
 3. Spela mot datorn – klar (2.5.0)
 4. Språk (en, sv, de) – klar (2.8.0)
 5. Turnering – klar (2.9.0)
-6. TV-läge
+6. TV-läge – byggt (2.10.0), väntar på uppgifter i `js/tvcfg.js`
 7. Finputsning för surfplatta, TV och liggande läge
