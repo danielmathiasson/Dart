@@ -8,7 +8,7 @@ var STORE=DartStore.make(LS||{getItem:function(){return null},setItem:function()
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function load(){var s=STORE.load();if(s.setup)SETUP=Object.assign(SETUP,s.setup);if(s.game)G=s.game;if(s.hist)HIST=s.hist}
 function save(){if(!STORE.save(SETUP,G,HIST)&&!WARNED){WARNED=true;toast("Kan inte spara på den här enheten")}}
-var EB='<div style="margin-top:26px;padding-top:14px;border-top:1px solid var(--line,#24342c)"><button class="btn sec" data-a="endask" style="color:var(--red)">Avsluta spel</button></div>',app=document.getElementById("app"),ov=document.getElementById("ov");
+var app=document.getElementById("app"),ov=document.getElementById("ov");
 function logo(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#17221D" stroke="#2A3B33" stroke-width="2"/><circle cx="24" cy="24" r="16" fill="#E5484D"/><circle cx="24" cy="24" r="11" fill="#F2F6F3"/><circle cx="24" cy="24" r="6" fill="#2FB36B"/><circle cx="24" cy="24" r="2.4" fill="#E5484D"/></svg>'}
 /* ---------- setup ---------- */
 function setupView(){
@@ -27,7 +27,7 @@ function setupView(){
  h+='<div style="height:14px"></div><button class="btn" data-a="start-game">Starta match</button><button class="btn sec" style="margin-top:10px" data-a="stats">📊 Scoreboard och historik'+(HIST.length?" ("+HIST.length+")":"")+'</button>';
  h+='<h2>Under matchen</h2><label class="tg"><input type="checkbox" data-a="voice"'+(SETUP.voice?" checked":"")+(CANVOICE?"":" disabled")+'><span>Röstutrop<small>'+(CANVOICE?"Läser upp poäng och vinnare.":"Stöds inte på den här enheten.")+'</small></span></label>';
  h+='<label class="tg"><input type="checkbox" data-a="wake"'+(SETUP.wake&&CANWAKE?" checked":"")+(CANWAKE?"":" disabled")+'><span>Håll skärmen tänd<small>'+(CANWAKE?"Skärmen släcks inte medan en match pågår.":"Stöds inte på den här enheten.")+'</small></span></label>';
- PLAY=false;wake();clearFx();app.innerHTML=h}
+ PLAY=false;wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}app.innerHTML=h}
 function boSeg(a,cur,L){return '<div class="seg">'+L.map(function(n){return '<button data-a="'+a+'" data-v="'+n+'" aria-pressed="'+(cur===n)+'" style="min-width:52px" aria-label="Bäst av '+n+(a==="legs"?" leg":" set")+'">'+n+'</button>'}).join("")+'</div>'}
 function fmtText(f){return f.sets>1?"Bäst av "+f.sets+" set: först till "+E.need(f.sets)+". Varje set: först till "+E.need(f.legs)+" leg.":f.legs>1?"Bäst av "+f.legs+" leg: först till "+E.need(f.legs)+".":"Ett enda leg avgör matchen."}
 /* ---------- core ---------- */
@@ -62,6 +62,7 @@ function askEnd(next){
  clearFx();
  var pos=G.fmt.sets>1?"Ställning i set: "+G.sets.join("–")+". ":G.fmt.legs>1?"Ställning i leg: "+G.legs.join("–")+". ":"";
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">Avsluta pågående match?</div><p>'+esc(G.names.join(" · "))+'<br>'+pos+'Matchen sparas inte i historiken.</p><button class="btn dng" data-a="'+(next||"endyes")+'">'+(next?"Avsluta och starta ny":"Ja, avsluta")+'</button><button class="btn sec" data-a="'+(next?"resume":"cclose")+'">Fortsätt spela</button></div>'}
+function cards(f){return '<div class="pls'+(G.p.length===1?" one":G.p.length>4?" many":G.p.length>2?" mid":"")+'">'+G.p.map(function(p,i){var cur=i===G.cur&&!G.over;return '<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<span class="vh"> kastar</span>':"")+'</div>'+f(p,i,cur)+'</div>'}).join("")+'</div>'}
 /* ---------- X01 ---------- */
 function x01Submit(){
  var t=KP===""?0:+KP,p=G.p[G.cur],k=t===p.rem?E.outDarts(t,G.dbl):[];
@@ -75,22 +76,22 @@ function sendTotal(t,k){
 function x01View(){
  var D=SETUP.entry==="dart"||G.tn.length>0,left=3-G.tn.length,sum=E.turnSum(G);
  var h=topBar(G.start+(G.dbl?" · dubbel ut":""))+winsLine();
- G.p.forEach(function(p,i){
-  var cur=i===G.cur&&!G.over,rem=cur?p.rem-sum:p.rem,co=cur?E.checkout(rem,left,G.dbl):null;
-  h+='<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<small>KASTAR</small>':'')+'</div><div class="big">'+rem+'</div><div class="st">'+legTag(i)+'Snitt '+dec(E.avg(G.st[i]))+' · Senast '+(p.last==null?"–":p.last)+'</div><div></div>'+(co?'<div class="co">Utgång: '+co+'</div>':"")+'</div>'});
+ h+=cards(function(p,i,cur){
+  var rem=cur?p.rem-sum:p.rem,co=cur?E.checkout(rem,left,G.dbl):null;
+  return '<div class="big">'+rem+'</div><div class="st">'+legTag(i)+'Snitt '+dec(E.avg(G.st[i]))+'<br>Senast '+(p.last==null?"–":p.last)+'</div><div class="co">'+(co?'<span class="vh">Utgång: </span>'+co:"&nbsp;")+'</div>'});
  h+='<div class="ent">'+[["total","Hel omgång"],["dart","Pil för pil"]].map(function(m){return '<button data-a="entry" data-v="'+m[0]+'" aria-pressed="'+(D===(m[0]==="dart"))+'">'+m[1]+'</button>'}).join("")+'</div>';
  if(D){
   h+='<div class="disp ds">'+[0,1,2].map(function(i){var d=G.tn[i];return '<i class="'+(d?"on":i===G.tn.length?"nx":"")+'">'+(d?E.dartLab(d):"Pil "+(i+1))+'</i>'}).join("")+'<b>'+sum+'</b></div>';
   h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
   h+='<div class="dp">';for(var n=1;n<=20;n++)h+='<button data-a="dt" data-v="'+n+'">'+n+'</button>';
   h+='<button class="w2" data-a="dt" data-v="25"'+(MULT===3?" disabled":"")+'>'+(MULT===2?"Bull 50":"25")+'</button><button class="w3 miss" data-a="dt" data-v="0">Miss</button></div>';
-  app.innerHTML=h+EB;return}
+  app.innerHTML=h;return}
  var t=KP===""?0:+KP;
  h+='<div class="disp"><span>Omgångens poäng</span><b id="kpd" class="'+(t>180?"bad":"")+'">'+(KP===""?"0":KP)+'</b></div>';
  h+='<div class="qk">'+[26,41,45,60,81,85,100,140,180].map(function(n){return '<button data-a="q" data-v="'+n+'">'+n+'</button>'}).join("")+'</div>';
  h+='<div class="kp">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="k" data-v="'+n+'">'+n+'</button>'}).join("")+'<button class="fn" data-a="kc">Rensa</button><button data-a="k" data-v="0">0</button><button class="fn" data-a="kb">⌫</button></div>';
- h+='<div class="row"><button class="btn ok-big" id="okb" style="flex:2" data-a="x01ok"'+(t>180?" disabled":"")+'>'+(KP===""?"Inga poäng (0)":"OK: "+t)+'</button><button class="btn sec" data-a="calc">🧮 Räknare</button></div>'+(SAMPLE?'<div class="row"><button class="btn sec" data-a="photo">📷 Foto</button></div>':"");
- app.innerHTML=h+EB}
+ h+='<div class="row okr"><button class="btn ok-big" id="okb" data-a="x01ok"'+(t>180?" disabled":"")+'>'+(KP===""?"Inga poäng (0)":"OK: "+t)+'</button><button class="btn sec ic" data-a="calc" aria-label="Räknare">🧮</button>'+(SAMPLE?'<button class="btn sec ic" data-a="photo" aria-label="Foto av tavlan">📷</button>':"")+'</div>';
+ app.innerHTML=h}
 /* ---------- Cricket ---------- */
 var CN=E.CN;
 function cricketView(){
@@ -100,29 +101,28 @@ function cricketView(){
   var allClosed=G.p.every(function(q){return q.m[n]>=3});
   h+='<tr><td class="t">'+(n===25?"B":n)+'</td>'+G.p.map(function(p,i){var m=p.m[n];return '<td class="'+(m>=3?"cl":"x")+(i===G.cur?" cur":"")+'" style="'+(allClosed?"opacity:.45":"")+'">'+["·","/","✕","⊗"][m]+'</td>'}).join("")+'</tr>'});
  h+='</table>';
- h+='<div class="dn">'+esc(G.names[G.cur])+' · pil <b>'+(G.darts+1)+'</b> av 3</div>';
+ h+='<div class="dn"><span>'+esc(G.names[G.cur])+'</span> · pil <b>'+(G.darts+1)+'</b> av 3<button class="btn sec sm" data-a="endturn">Nästa spelare</button></div>';
  h+='<div class="mult">'+[[1,"Single"],[2,"Dubbel"],[3,"Trippel"]].map(function(m){return '<button data-a="mult" data-v="'+m[0]+'" aria-pressed="'+(MULT===m[0])+'">'+m[1]+'</button>'}).join("")+'</div>';
  h+='<div class="tgt">'+CN.map(function(n){var off=n===25&&MULT===3;return '<button data-a="ct" data-v="'+n+'"'+(off?' class="off" disabled':'')+'>'+(n===25?"Bull":n)+'</button>'}).join("")+'<button class="miss" data-a="ct" data-v="0">Miss</button></div>';
- h+='<div class="row"><button class="btn sec" data-a="endturn">Nästa spelare</button></div>';
- app.innerHTML=h+EB}
+ app.innerHTML=h}
 /* ---------- Around the clock ---------- */
 function clockLab(t){return t===21?"Bull":String(t)}
 function clockView(){
  var h=topBar("Around the Clock")+winsLine();
- G.p.forEach(function(p,i){var cur=i===G.cur;
-  h+='<div class="pc'+(cur?" cur":"")+'"><div class="n">'+esc(G.names[i])+(cur?'<small>KASTAR</small>':"")+'</div><div class="big">'+clockLab(p.t)+'</div><div class="st">'+legTag(i)+'Träffar '+p.h+'</div><div></div><div class="prog"><i style="width:'+Math.min(100,(p.t-1)/21*100)+'%"></i></div></div>'});
+ h+=cards(function(p,i){return '<div class="big">'+clockLab(p.t)+'</div><div class="st">'+legTag(i)+'Träffar '+p.h+'</div><div class="prog"><i style="width:'+Math.min(100,(p.t-1)/21*100)+'%"></i></div>'});
  var p=G.p[G.cur];
- h+='<div class="dn">'+esc(G.names[G.cur])+' · pil <b>'+(G.darts+1)+'</b> av 3 · sikta på <b>'+clockLab(p.t)+'</b></div>';
+ h+='<div class="dn"><span>'+esc(G.names[G.cur])+'</span> · pil <b>'+(G.darts+1)+'</b> av 3 · sikta på <b>'+clockLab(p.t)+'</b><button class="btn sec sm" data-a="endturn">Nästa spelare</button></div>';
  h+='<div class="hit"><button data-a="hit">Träff</button><button class="m" data-a="miss">Miss</button></div>';
- h+='<div class="row"><button class="btn sec" data-a="endturn">Nästa spelare</button></div>';
- app.innerHTML=h+EB}
+ app.innerHTML=h}
 /* ---------- common ---------- */
 function topBar(t){return '<div class="bar"><button class="btn sec sm" data-a="menu">‹ Meny</button><b>'+esc(t)+'</b><button class="btn sec sm" data-a="undo"'+(G.hist.length?"":" disabled")+'>↶ Ångra</button></div>'}
-function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,m=f.sets>1||f.legs>1;
- return (m?'<div class="fm">'+(f.sets>1?'<b>Set '+(G.setIdx+1)+'</b> · ':"")+'<b>Leg '+(G.legIdx+1)+'</b> · först till '+(f.sets>1?E.need(f.sets)+' set, '+E.need(f.legs)+' leg per set':E.need(f.legs)+' leg')+'</div>':"")
- +(any?'<div class="wins">'+G.names.map(function(n,i){return '<span>'+esc(n)+': '+G.wins[i]+(G.wins[i]===1?' vunnen match':' vunna matcher')+'</span>'}).join("")+'</div>':"")}
-function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set · '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
-function render(){if(!G)return setupView();PLAY=!G.over;wake();
+function winsLine(){var any=G.wins.some(function(w){return w>0}),f=G.fmt,t=[];
+ if(f.sets>1)t.push('<b>Set '+(G.setIdx+1)+'</b>');
+ if(f.sets>1||f.legs>1)t.push('<b>Leg '+(G.legIdx+1)+'</b>','först till '+(f.sets>1?E.need(f.sets)+' set':E.need(f.legs)+' leg'));
+ if(any)t.push('matcher <b>'+G.wins.join("–")+'</b>');
+ return '<div class="fm"><span>'+t.join(" · ")+'</span><button data-a="endask">Avsluta</button></div>'}
+function legTag(i){var f=G.fmt;return f.sets>1?'<em>'+G.sets[i]+' set '+G.legs[i]+' leg</em>':f.legs>1?'<em>'+G.legs[i]+' leg</em>':""}
+function render(){if(!G)return setupView();var was=document.body.classList.contains("play");document.body.classList.add("play");if(!was)scrollTo(0,0);PLAY=!G.over;wake();
  if(G.type==="x01")x01View();else if(G.type==="cricket")cricketView();else clockView()}
 var tt=null;
 function toast(m){var o=document.querySelector(".toast");if(o)o.remove();var d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;document.body.appendChild(d);clearTimeout(tt);tt=setTimeout(function(){d.remove()},1800)}

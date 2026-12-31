@@ -1,6 +1,6 @@
 /* Offline-stöd. Höj VERSION vid varje publicering: då hämtas alla filer på nytt som en hel uppsättning.
    Matchhistoriken ligger i localStorage och berörs aldrig härifrån. */
-const VERSION="2.0.0",C="dart-app-"+VERSION,
+const VERSION="2.0.1",C="dart-app-"+VERSION,
  F=["./","index.html","js/engine.js","js/store.js","js/app.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 /* Rör bara appens egna cachar: andra appar kan ligga på samma adress. */
