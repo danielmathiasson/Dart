@@ -1,4 +1,4 @@
-/* Dart – språk. Nyckeln är den engelska texten; {0}, {1} … fylls i av T().
+/* DartPocket – språk. Nyckeln är den engelska texten; {0}, {1} … fylls i av T().
    Språket tas från enheten (engelska om det inte finns) tills användaren väljer själv. */
 (function(root){
 "use strict";
@@ -147,7 +147,7 @@ var D={
  "Use picture":["Använd bilden","Bild übernehmen"],
  "Saving a file only works in the real app":["Att spara fil fungerar bara i din riktiga app","Sichern geht nur in der richtigen App"],
  "Everything in the file was already here":["Allt i filen fanns redan","Alles aus der Datei war schon da"],
- "This file is not a Dart backup":["Filen går inte att läsa som en säkerhetskopia från Dart","Diese Datei ist keine Dart-Sicherung"],
+ "This file is not a DartPocket backup":["Filen går inte att läsa som en säkerhetskopia från DartPocket","Diese Datei ist keine DartPocket-Sicherung"],
  "The profile and picture are deleted. The matches stay in the history.":["Profilen och bilden tas bort. Matcherna finns kvar i historiken.","Profil und Bild werden gelöscht. Die Spiele bleiben im Verlauf."],
  "Yes, delete":["Ja, ta bort","Ja, löschen"],
  "Clear history?":["Rensa historik?","Verlauf löschen?"],
@@ -236,7 +236,7 @@ var D={
  "Shadow":["Skuggan","Schatten"],
  "Scoreboard · 301 · 501 · Cricket":["Poängräknare · 301 · 501 · Cricket","Punktezähler · 301 · 501 · Cricket"],
  "Tap to start":["Tryck för att börja","Tippen zum Starten"],
- "Dart – scoreboard":["Dart – poängräknare","Dart – Punktezähler"]};
+ "DartPocket – scoreboard":["DartPocket – poängräknare","DartPocket – Punktezähler"]};
 function detect(l){l=l||[];for(var i=0;i<l.length;i++){var c=String(l[i]).slice(0,2).toLowerCase();if(LOC[c])return c}return "en"}
 var I={lang:"en",loc:LOC.en,langs:LANGS,dict:D,detect:detect,
  set:function(l,keep){I.lang=LOC[l]?l:"en";I.loc=LOC[I.lang];if(root.document)document.documentElement.lang=I.lang;if(keep)try{root.localStorage.setItem(KEY,I.lang)}catch(e){}}};

@@ -129,12 +129,12 @@ function useCrop(){
 /* ---------- säkerhetskopia ---------- */
 function exportFile(){
  if(typeof claude!=="undefined"){toast(T("Saving a file only works in the real app"));return}
- var d=new Date(),name="dart-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".json",b=new Blob([JSON.stringify({app:"dart",ver:2,t:Date.now(),hist:HIST,players:PLAYERS})],{type:"application/json"});
+ var d=new Date(),name="dartpocket-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".json",b=new Blob([JSON.stringify({app:"dart",ver:2,t:Date.now(),hist:HIST,players:PLAYERS})],{type:"application/json"});
  function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},5000)}
  try{var f=new File([b],name,{type:"application/json"});if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e.name!=="AbortError")dl()});return}}catch(e){}
  dl()}
 function importFile(file){
- file.text().then(function(t){var r=ST.merge(HIST,PLAYERS,JSON.parse(t));if(!r)throw 0;savePlayers();save();settingsView();toast(r.matches||r.players?T("Added {0} matches and {1} players",r.matches,r.players):T("Everything in the file was already here"))}).catch(function(){toast(T("This file is not a Dart backup"))})}
+ file.text().then(function(t){var r=ST.merge(HIST,PLAYERS,JSON.parse(t));if(!r)throw 0;savePlayers();save();settingsView();toast(r.matches||r.players?T("Added {0} matches and {1} players",r.matches,r.players):T("Everything in the file was already here"))}).catch(function(){toast(T("This file is not a DartPocket backup"))})}
 /* ---------- knappar ---------- */
 var PACT={
  sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},

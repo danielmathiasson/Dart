@@ -1,4 +1,4 @@
-# Dart – poängräknare
+# DartPocket
 
 Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 
