@@ -49,8 +49,8 @@ const mem=o=>({d:Object.assign({},o),getItem(k){return k in this.d?this.d[k]:nul
 const OLD={setup:{game:"x01",start:501,dbl:true,names:["Ada","Bo"]},hist:[{id:"h1",t:1,type:"x01",start:501,dbl:true,names:["Ada","Bo"],win:1}],
  game:{type:"x01",start:501,dbl:true,names:["Ada","Bo"],wins:[2,1],cur:1,darts:0,over:false,win:-1,p:[{rem:441,scored:60,turns:1,last:60},{rem:501,scored:0,turns:0,last:null}],
  hist:[JSON.stringify({p:[{rem:501,scored:0,turns:0,last:null},{rem:501,scored:0,turns:0,last:null}],cur:0,darts:0,over:false,win:-1})]}};
-test("gammal data läses, säkerhetskopieras och pågående match går att spela och ångra",()=>{const raw=JSON.stringify(OLD),ls=mem({"dart-v1":raw}),st=S.make(ls,E),s=st.load();
- a.deepEqual(s.hist,OLD.hist);a.equal(ls.d["dart-v1-backup"],raw);st.save(s.setup,s.game,s.hist);const s2=st.load();a.deepEqual(s2.hist,OLD.hist);
+test("gammal data läses, säkerhetskopieras och pågående match går att spela och ångra",async()=>{const raw=JSON.stringify(OLD),ls=mem({"dart-v1":raw}),st=S.make(ls,E),s=await st.load();
+ a.deepEqual(s.hist,OLD.hist);a.equal(ls.d["dart-v1-backup"],raw);st.save(s.setup,s.game,s.hist);const s2=await S.make(ls,E).load();a.deepEqual(s2.hist,OLD.hist);
  const G=s2.game;a.equal(E.avg(G.st[0]),60);E.submitTotal(G,100);E.undo(G);E.undo(G);a.equal(G.p[0].rem,501);a.equal(E.avg(G.st[0]),null);a.deepEqual(G.wins,[2,1])});
-test("oläsbar data kopieras undan i stället för att skrivas över",()=>{const ls=mem({"dart-v1":"{trasig"});S.make(ls,E).load();a.ok(Object.entries(ls.d).some(([k,v])=>k!=="dart-v1"&&v==="{trasig"))});
-test("fullt minne: resultaten sparas ändå",()=>{const G=x();for(let i=0;i<200;i++)E.submitTotal(G,0);const ls=mem();ls.full=20000;a.ok(S.make(ls,E).save({},G,OLD.hist));a.equal(JSON.parse(ls.d["dart-v1"]).hist.length,1)});
+test("oläsbar data kopieras undan i stället för att skrivas över",async()=>{const ls=mem({"dart-v1":"{trasig"});await S.make(ls,E).load();a.ok(Object.entries(ls.d).some(([k,v])=>k!=="dart-v1"&&v==="{trasig"))});
+test("fullt minne: resultaten sparas ändå",()=>{const G=x();for(let i=0;i<200;i++)E.submitTotal(G,0);const ls=mem();ls.full=20000;a.ok(S.make(ls,E).save({},G,OLD.hist));a.equal(Object.keys(JSON.parse(ls.d["dart-v2"]).pend).length,1)});

@@ -63,8 +63,8 @@ function merge(H,P,d){
   map[p.id]=e.id});
  H.forEach(function(h){have[h.id]=1});
  d.hist.forEach(function(h){
-  if(!h||typeof h.id!=="string"||have[h.id]||!Array.isArray(h.names)||!h.names.length||!(h.win>=0&&h.win<h.names.length)||!(+h.t>0)||["x01","cricket","clock"].indexOf(h.type)<0)return;
-  h=JSON.parse(JSON.stringify(h));h.names=h.names.map(String);if(h.pid)h.pid=h.names.map(function(_,i){return isBot(h,i)?h.pid[i]:map[h.pid[i]]||null});have[h.id]=1;H.push(h);nh++});
+  if(!h||typeof h.id!=="string"||h.id==="*"||have[h.id]||!Array.isArray(h.names)||!h.names.length||!(h.win>=0&&h.win<h.names.length)||!(+h.t>0)||["x01","cricket","clock"].indexOf(h.type)<0)return;
+  h=JSON.parse(JSON.stringify(h));h.names=h.names.map(String);if(h.pid)h.pid=h.names.map(function(_,i){return isBot(h,i)?h.pid[i]:map[h.pid[i]]||null});if(h.log!==undefined&&!(typeof h.log==="string"&&/^[\dSDTM\/ -]*$/.test(h.log)))delete h.log;have[h.id]=1;H.push(h);nh++});
  H.sort(function(a,b){return a.t-b.t});P.forEach(function(p){link(H,p)});
  return {players:np,matches:nh}}
 var api={low:low,guest:guest,key:key,isBot:isBot,byName:byName,uid:uid,link:link,unlink:unlink,ensure:ensure,fromHistory:fromHistory,compute:compute,avg:avg,rank:rank,versus:versus,opponents:opponents,merge:merge};

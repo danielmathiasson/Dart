@@ -2,10 +2,21 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "rooms": {
+    "codes": {
       "$code": {
-        ".read": "!data.exists() || data.child('t').val() > now - 43200000",
-        ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('t').val() < now - 43200000)",
+        ".read": "data.exists() && data.child('t').val() > now - 600000",
+        ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('t').val() < now - 600000)",
+        ".validate": "newData.hasChildren(['u', 't', 'r'])",
+        "u": { ".validate": "newData.val() === auth.uid" },
+        "t": { ".validate": "newData.val() === now" },
+        "r": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{24}$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Za-z0-9]{24}$/) && (!data.exists() || data.child('t').val() > now - 43200000)",
+        ".write": "auth != null && $room.matches(/^[A-Za-z0-9]{24}$/) && (!data.exists() || data.child('u').val() === auth.uid || data.child('t').val() < now - 43200000)",
         ".validate": "newData.hasChildren(['u', 't', 'd'])",
         "u": { ".validate": "newData.val() === auth.uid" },
         "t": { ".validate": "newData.val() === now" },

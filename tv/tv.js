@@ -4,22 +4,29 @@
 "use strict";
 /* Har enheten en äldre sparad app kan den ge oss gamla filer första gången: vänta in den nya versionen och ladda om. */
 if(!window.DartSound||!DartSound.clips||!window.DartCaller||!window.DartBoard||!DartBoard.CUP){setTimeout(function(){location.reload()},4000);return}
-var C=window.DartTVCfg||{},K="dart-tv-code",S=document.getElementById("s"),OFF=document.getElementById("off"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0,darts=0,PV=[],VW="";
+var C=window.DartTVCfg||{},K="dart-tv-room",CODE=/^\d{6}$/,ROOM=/^[A-Za-z0-9]{24}$/,S=document.getElementById("s"),OFF=document.getElementById("off"),code="",pin="",src=null,poll=null,retry=null,last="",seen=null,fxT=null,beat=0,opened=0,darts=0,PV=[],VW="";
 function esc(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function put(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
 function dec(x){return x===null||x===undefined?"–":x.toFixed(1).replace(".",I18N.lang==="en"?".":",")}
 var LOGO='<span class="lg">DA<i>R</i>T <b>POCKET</b></span>';
 /* ---------- kod ---------- */
-function pinView(){
+function pinView(msg){
  code="";var h="",i;for(i=0;i<6;i++)h+=pin.charAt(i)?esc(pin.charAt(i)):"<u>–</u>";
- S.innerHTML='<div class="top"><span class="e"></span>'+LOGO+'</div><div class="mid"><p>'+T("Turn on TV in the DartPocket settings on your phone and enter the code here")+'</p><div id="pin">'+h+'</div><div class="kb">'+["1","2","3","4","5","6","7","8","9","C","0","⌫"].map(function(k){return '<button type="button" data-k="'+k+'"'+(k==="⌫"?' aria-label="'+T("Delete")+'"':"")+'>'+k+'</button>'}).join("")+'</div></div>'}
+ S.innerHTML='<div class="top"><span class="e"></span>'+LOGO+'</div><div class="mid"><p>'+T("Turn on TV in the DartPocket settings on your phone and enter the code here")+'</p>'+(msg?'<p role="alert" style="color:#F5B83D">'+T(msg)+'</p>':"")+'<div id="pin">'+h+'</div><div class="kb">'+["1","2","3","4","5","6","7","8","9","C","0","⌫"].map(function(k){return '<button type="button" data-k="'+k+'"'+(k==="⌫"?' aria-label="'+T("Delete")+'"':"")+'>'+k+'</button>'}).join("")+'</div></div>'}
 function key(k){
  if(k==="C")pin="";else if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
- if(pin.length===6){start(pin);return}
+ if(pin.length===6){find(pin);return}
  pinView();var b=S.querySelector('[data-k="'+k+'"]');if(b)b.focus()}
 document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"){stop();put(K,"");pin="";pinView()}});
 document.addEventListener("keydown",function(e){if(code)return;var k=e.key||"",n=e.keyCode;if(!/^\d$/.test(k)&&((n>=48&&n<=57)||(n>=96&&n<=105)))k=String((n-48)%48);if(/^\d$/.test(k)){key(k);e.preventDefault()}else if(k==="Backspace"){key("⌫");e.preventDefault()}});
+/* koden är en tillfällig hänvisning till rummet */
+function find(c){
+ var x=new XMLHttpRequest();function bad(m){if(code)return;pin="";pinView(m)}
+ x.open("GET",C.url+"/codes/"+c+".json");x.timeout=8000;
+ x.onload=function(){var o=null;if(x.status===200)try{o=JSON.parse(x.responseText)}catch(e){}
+  if(o&&ROOM.test(o.r))start(o.r);else bad(x.status>=500?"No connection. Try again.":"The code is wrong or too old. Check the code on your phone.")};
+ x.onerror=x.ontimeout=function(){bad("No connection. Try again.")};pinView();x.send()}
 /* ---------- anslutning: strömmande svar, annars hämtning varannan sekund ---------- */
 function url(){return C.url+"/rooms/"+code+".json"}
 function stop(){if(src)src.close();src=null;clearInterval(poll);clearTimeout(retry);poll=null;last="";seen=null}
@@ -75,7 +82,7 @@ function flash(v,m){
  if(window.requestAnimationFrame&&!document.body.className){var f=0,t0=0;requestAnimationFrame(function g(t){if(!t0)t0=t;f++;if(t-t0<1500)requestAnimationFrame(g);else if(f<24&&document.visibilityState==="visible")document.body.className="lite"})}}
 /* ---------- vyer ---------- */
 function top(l){return '<div class="top"><span class="e">'+l+'</span>'+LOGO+'</div>'}
-function wait(){view("w");clearFx();hint();S.innerHTML=top("")+'<div class="mid"><h1>'+T("Waiting for a match")+'</h1><p>'+T("Start a match on your phone.")+' '+T("Code")+' <b class="gold">'+esc(code.slice(0,3)+" "+code.slice(3))+'</b></p><div class="kb" style="width:auto"><button type="button" id="chg" style="width:auto;padding:0 3vw;height:8vh;font-size:4vh">'+T("Change code")+'</button></div></div>'}
+function wait(){view("w");clearFx();hint();S.innerHTML=top("")+'<div class="mid"><h1>'+T("Waiting for a match")+'</h1><p>'+T("Start a match on your phone.")+'</p><div class="kb" style="width:auto"><button type="button" id="chg" style="width:auto;padding:0 3vw;height:8vh;font-size:4vh">'+T("Connect another phone")+'</button></div></div>'}
 function fmt(m){var t=[];if(m.fmt[1]>1)t.push("Set <b>"+(+m.set)+"</b>");if(m.fmt[0]>1||m.fmt[1]>1)t.push("Leg <b>"+(+m.leg)+"</b>",m.fmt[1]>1?T("first to {0} sets",Math.floor(m.fmt[1]/2)+1):T("first to {0} legs",Math.floor(m.fmt[0]/2)+1));return t.join(" · ")}
 function legs(m,p){return m.fmt[1]>1?T("{0} sets {1} legs",+p.s,+p.l):m.fmt[0]>1?T("{0} legs",+p.l):""}
 function mark(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="'+(n>2?"#2FB36B":"#F2F6F3")+'" stroke-width="2.6" stroke-linecap="round">'+(n>0?'<path d="M6 18L18 6"/>':"")+(n>1?'<path d="M6 6l12 12"/>':"")+(n>2?'<circle cx="12" cy="12" r="10"/>':"")+'</svg>'}
@@ -112,5 +119,5 @@ function cup(c){
 function awake(){try{if(navigator.wakeLock&&document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(function(){})}catch(e){}}
 document.addEventListener("visibilitychange",function(){awake();if(code&&document.visibilityState==="visible")again()});awake();
 if(!C.url){S.innerHTML=top("")+'<div class="mid"><h1>TV</h1><p>'+T("TV mode is not available yet.")+'</p></div>';return}
-var h=(/^#(\d{6})$/.exec(location.hash)||[])[1]||get(K);if(/^\d{6}$/.test(h||""))start(h);else pinView();
+var h=(/^#(\d{6})$/.exec(location.hash)||[])[1],r=get(K);if(h&&CODE.test(h)){if(window.history&&history.replaceState)history.replaceState(null,"",location.pathname);find(h)}else if(ROOM.test(r||""))start(r);else pinView();
 })();

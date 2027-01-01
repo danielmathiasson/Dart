@@ -1,12 +1,15 @@
 /* DartPocket – TV-läge, mobilens del. Skickar ställningen till en databas som TV-sidan (tv/) lyssnar på.
+   Ställningen ligger i ett rum med ett långt, slumpat id. Den sexsiffriga koden är bara en hänvisning dit: den gäller i tio minuter,
+   och TV:n minns sedan rummet själv. Därför går det inte att gissa sig till andras matcher på sikt.
    Bara den som slagit på TV-läget skickar något: spelarnamn och ställning, aldrig bilder eller historik.
    Allt sköts i bakgrunden: utan nät spelar man som vanligt och TV:n hinner i kapp när nätet är tillbaka. */
-var TVC=window.DartTVCfg||{},TVK="dart-tv",TV={on:false,code:"",rt:"",snd:true,vo:true},TVSP=null,TVS="",TVT=null,TVBUSY=false,TVSENT,TVTOK=null,TVEV={i:0,k:"",n:0},TVFAIL=0;
+var TVC=window.DartTVCfg||{},TVK="dart-tv",TV={on:false,room:"",rt:"",snd:true,vo:true},TVC6="",TVCT=0,TVPT=null,TVPB=false,TVCL=9*60000,TVSP=null,TVS="",TVT=null,TVBUSY=false,TVSENT,TVTOK=null,TVEV={i:0,k:"",n:0},TVFAIL=0;
 var TVOK=(function(){if(!TVC.url||!TVC.key||!window.fetch)return false;if(/[?&]tvtest\b/.test(location.search))try{localStorage.setItem("dart-tvtest","1")}catch(e){}
  var f=null;try{f=localStorage.getItem("dart-tvtest")}catch(e){}return !!TVC.live||f==="1"})();
-function tvStore(){try{localStorage.setItem(TVK,JSON.stringify({on:TV.on,code:TV.code,rt:TV.rt,snd:TV.snd,vc:TV.vo}))}catch(e){}}
+function tvStore(){try{localStorage.setItem(TVK,JSON.stringify({on:TV.on,room:TV.room,rt:TV.rt,snd:TV.snd,vc:TV.vo}))}catch(e){}}
 function tvCode(){var a=new Uint32Array(1);crypto.getRandomValues(a);return ("00000"+a[0]%1000000).slice(-6)}
-function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s&&/^\d{6}$/.test(s.code))TV={on:!!s.on,code:s.code,rt:String(s.rt||""),snd:s.snd!==false,vo:s.vc!==undefined?!!s.vc:true}}catch(e){}if(TV.on)tvPush()}
+function tvRoom(){var a=new Uint8Array(24),c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",s="";crypto.getRandomValues(a);for(var i=0;i<24;i++)s+=c.charAt(a[i]%c.length);return s}
+function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s)TV={on:!!s.on,room:/^[A-Za-z0-9]{24}$/.test(s.room)?s.room:tvRoom(),rt:String(s.rt||""),snd:s.snd!==false,vo:s.vc!==undefined?!!s.vc:true}}catch(e){}if(TV.on)tvPush()}
 /* ---------- det som visas ---------- */
 function tvCup(t){
  var s=CU.status(t),nm=function(i){return i===null||i===undefined?"":pn(t,i)},m=s.next[0],o={n:t.name,done:s.done,tot:s.total,adv:t.adv,win:s.over?(s.win!==null?[nm(s.win)]:t.gs.map(function(_,g){return nm(CU.table(t,g)[0].i)})):null,next:m?[nm(m.a),nm(m.b),matchLab(t,m)]:null};
@@ -41,13 +44,24 @@ function tvToken(){
   fresh=function(){return fetch((TVC.auth||"https://identitytoolkit.googleapis.com/v1")+"/accounts:signUp?key="+TVC.key,{method:"POST",headers:{"Content-Type":"application/json"},body:'{"returnSecureToken":true}'}).then(tvJson).then(function(j){return keep(j.idToken,j.localId,j.refreshToken,j.expiresIn)})};
  if(!TV.rt)return fresh();
  return fetch((TVC.tok||"https://securetoken.googleapis.com/v1")+"/token?key="+TVC.key,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(TV.rt)}).then(tvJson).then(function(j){return keep(j.id_token,j.user_id,j.refresh_token,j.expires_in)},function(e){if(e&&e.st===400){TV.rt="";return fresh()}throw e})}
-function tvWrite(code,d){return tvToken().then(function(k){return fetch(TVC.url+"/rooms/"+code+".json?auth="+encodeURIComponent(k.id),d===null?{method:"DELETE"}:{method:"PUT",body:JSON.stringify({u:k.u,t:{".sv":"timestamp"},d:d})})}).then(function(r){if(!r.ok)throw {st:r.status}})}
+function tvPut(path,o){return tvToken().then(function(k){return fetch(TVC.url+"/"+path+".json?auth="+encodeURIComponent(k.id),o===null?{method:"DELETE"}:{method:"PUT",body:JSON.stringify(Object.assign({u:k.u,t:{".sv":"timestamp"}},o))})}).then(function(r){if(!r.ok)throw {st:r.status}})}
+function tvWrite(room,d){return tvPut("rooms/"+room,d===null?null:{d:d})}
+/* Koden visas först när databasen har tagit emot den, och byts ut av sig själv så länge inställningarna är öppna. */
+function tvCodeText(){return TVC6&&Date.now()-TVCT<TVCL?TVC6.slice(0,3)+" "+TVC6.slice(3):"··· ···"}
+function tvShow(){var o=document.getElementById("tvc");if(o)o.textContent=tvCodeText()}
+function tvPair(n){
+ clearTimeout(TVPT);if(!TV.on||!document.getElementById("tvc"))return;
+ var left=TVC6?TVCL-(Date.now()-TVCT):0;tvShow();if(left>0){TVPT=setTimeout(tvPair,left+50);return}if(TVPB)return;
+ var c=tvCode(),r=TV.room,at=Date.now();TVPB=true;n=+n||0;
+ tvPut("codes/"+c,{r:r}).then(function(){TVPB=false;if(r!==TV.room){tvPair();return}TVC6=c;TVCT=at;tvPair()},
+  function(e){TVPB=false;if(e&&e.st===401)TVTOK=null;TVPT=setTimeout(function(){tvPair(n+1)},e&&e.st===401&&n<3?100:Math.min(30000,2000*Math.pow(2,Math.min(n,4))))})}
+function tvUnpair(){var c=TVC6;TVC6="";if(c)tvPut("codes/"+c,null).catch(function(){})}
 function tvSend(){
  if(!TV.on||TVBUSY)return;var s=tvState(),d=s?JSON.stringify(s):null;if(d===TVSENT)return;
- var code=TV.code;TVBUSY=true;
- tvWrite(code,d).then(function(){TVFAIL=0;TVBUSY=false;if(code===TV.code)TVSENT=d;tvStat("ok");tvSend()},function(e){
+ var code=TV.room;TVBUSY=true;
+ tvWrite(code,d).then(function(){TVFAIL=0;TVBUSY=false;if(code===TV.room)TVSENT=d;tvStat("ok");tvSend()},function(e){
   TVBUSY=false;TVFAIL++;
-  if(e&&e.st===401){TVTOK=null;if(TVFAIL===2&&TVSENT===undefined){TV.code=tvCode();tvStore();if(document.getElementById("tvc"))settingsView()}} /* koden är upptagen: ta en ny */
+  if(e&&e.st===401){TVTOK=null;if(TVFAIL===2&&TVSENT===undefined){TV.room=tvRoom();tvStore();tvUnpair();tvPair()}} /* rummet tillhör en äldre inloggning: ta ett nytt */
   tvStat("err");clearTimeout(TVT);TVT=setTimeout(tvSend,Math.min(30000,1000*Math.pow(2,Math.min(TVFAIL,5))))})}
 function tvStat(s){TVS=s;var o=document.getElementById("tvs");if(o){o.textContent=tvStatText();o.className="tvs "+s}}
 function tvStatText(){return TVS==="ok"?T("Connected"):TVS==="err"?T("No connection. Trying again …"):T("Connecting …")}
@@ -55,7 +69,7 @@ function tvClear(code){clearTimeout(TVT);TVSENT=undefined;TVS="";tvWrite(code,nu
 addEventListener("online",tvPush);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")tvPush()});
 /* ---------- inställningar ---------- */
 function tvCard(){
- if(!TVOK)return "";
- return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+TV.code.slice(0,3)+" "+TV.code.slice(3)+'</strong><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+tgl("tvvo",TV.vo,T("Commentator on the TV"),T("Calls the big moments in English from the TV speakers."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
-document.addEventListener("change",function(e){if(e.target.dataset&&e.target.dataset.a==="tvsnd"){TV.snd=e.target.checked;tvStore();tvPush();return}if(e.target.dataset&&e.target.dataset.a==="tvvo"){TV.vo=e.target.checked;tvStore();if(TV.vo)say("test");else tvPush();return}if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.code)TV.code=tvCode();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else tvClear(TV.code);settingsView()});
-document.addEventListener("click",function(e){var b=e.target.closest("[data-a=tvnew]");if(!b)return;var o=TV.code;TV.code=tvCode();tvStore();tvClear(o);tvPush();settingsView()});
+ if(!TVOK)return "";if(TV.on)setTimeout(tvPair,0);
+ return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+tvCodeText()+'</strong><p>'+T("The code works for ten minutes. The TV then stays connected by itself.")+'</p><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+tgl("tvvo",TV.vo,T("Commentator on the TV"),T("Calls the big moments in English from the TV speakers."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
+document.addEventListener("change",function(e){if(e.target.dataset&&e.target.dataset.a==="tvsnd"){TV.snd=e.target.checked;tvStore();tvPush();return}if(e.target.dataset&&e.target.dataset.a==="tvvo"){TV.vo=e.target.checked;tvStore();if(TV.vo)say("test");else tvPush();return}if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.room)TV.room=tvRoom();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else{tvClear(TV.room);tvUnpair()}settingsView()});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-a=tvnew]");if(!b)return;var o=TV.room;TV.room=tvRoom();tvStore();tvUnpair();tvClear(o);tvPush();settingsView()});

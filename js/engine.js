@@ -50,11 +50,16 @@ function mkst(){return {d:0,s:0,n180:0,n140:0,n100:0,co:0,bl:0,lw:0,mk:0}}
 function create(o){
   var n=o.names.length,first=(o.first||0)%n;
   return {v:2,type:o.type,start:o.start,dbl:!!o.dbl,fmt:{legs:o.legs||1,sets:o.sets||1},names:o.names.slice(),wins:(o.wins||zeros(n)).slice(),
-    first:first,setIdx:0,legIdx:0,cur:first,darts:0,tn:[],legs:zeros(n),sets:zeros(n),st:o.names.map(mkst),over:false,win:-1,hist:[],
+    first:first,setIdx:0,legIdx:0,cur:first,darts:0,tn:[],legs:zeros(n),sets:zeros(n),st:o.names.map(mkst),over:false,win:-1,hist:[],log:[],
     p:o.names.map(function(){return mkp(o.type,o.start)})}}
 var SNAP=["p","cur","darts","over","win","tn","legs","sets","st","setIdx","legIdx","wins"];
-function snap(G){var s={};SNAP.forEach(function(k){s[k]=G[k]});G.hist.push(JSON.stringify(s));if(G.hist.length>300)G.hist.shift()}
-function undo(G){if(!G||!G.hist.length)return false;var s=JSON.parse(G.hist.pop());SNAP.forEach(function(k){if(s[k]!==undefined)G[k]=s[k]});return true}
+/* G.log = allt som matats in, i ordning. Räcker för att spela upp hela matchen igen (se replay).
+   Poäng för hel omgång: "60", utgång på två pilar: "40/2". En pil: "T20", "S5", "S25", "D25" (bull), "M" (miss). Clock: "1" träff, "0" miss. Nästa spelare i förtid: "-".
+   En match som påbörjades före 2.11 har ingen logg, hellre än en halv. */
+function tok(n,m){return n?["","S","D","T"][m]+n:"M"}
+function note(G,t){if(G.log)G.log.push(t)}
+function snap(G){var s={};SNAP.forEach(function(k){s[k]=G[k]});if(G.log)s.ln=G.log.length;G.hist.push(JSON.stringify(s));if(G.hist.length>300)G.hist.shift()}
+function undo(G){if(!G||!G.hist.length)return false;var s=JSON.parse(G.hist.pop());SNAP.forEach(function(k){if(s[k]!==undefined)G[k]=s[k]});if(G.log)G.log.length=s.ln||0;return true}
 function next(G){G.cur=(G.cur+1)%G.p.length;G.darts=0;G.tn=[]}
 function legWon(G,i){
   G.st[i].lw++;G.legs[i]++;G.darts=0;G.tn=[];
@@ -82,7 +87,7 @@ function submitTotal(G,t,darts){
   if(t!==Math.floor(t)||t<0||!possible(t))return {ev:"reject",why:"impossible"};
   var nr=G.p[G.cur].rem-t;
   if(nr===0&&!outDarts(t,G.dbl).length)return {ev:"reject",why:"checkout"};
-  snap(G);
+  snap(G);note(G,t+(nr===0&&darts&&darts<3?"/"+darts:""));
   var bust=nr<0||(G.dbl&&nr===1);
   return commit(G,t,nr===0&&darts?darts:3,bust)}
 /* En pil i taget. n = 0 (miss), 1–20 eller 25. m = 1, 2 eller 3. */
@@ -90,14 +95,14 @@ function throwDart(G,n,m){
   if(G.over||G.tn.length>2)return {ev:"reject",why:"state"};
   if(n===25&&m>2)return {ev:"reject",why:"impossible"};
   snap(G);
-  var d={n:n,m:n?m:0};G.tn.push(d);G.darts=G.tn.length;
+  var d={n:n,m:n?m:0};G.tn.push(d);note(G,tok(d.n,d.m));G.darts=G.tn.length;
   var tot=turnSum(G),nr=G.p[G.cur].rem-tot,isD=d.m===2;
   if(nr<0||(G.dbl&&(nr===1||(nr===0&&!isD))))return commit(G,tot,3,true);
   if(nr===0||G.tn.length===3)return commit(G,tot,G.tn.length,false);
   return {ev:"dart",i:G.cur}}
 function cricketDart(G,num,mult){
   if(G.over)return {ev:"reject",why:"state"};
-  snap(G);var i=G.cur,p=G.p[i];G.st[i].d++;
+  snap(G);note(G,tok(num,mult));var i=G.cur,p=G.p[i];G.st[i].d++;
   if(num){var inc=num===25&&mult>2?2:mult,have=p.m[num],use=Math.min(3-have,inc),add=inc-use;p.m[num]=have+use;
     var open=G.p.some(function(q,j){return j!==i&&q.m[num]<3});
     G.st[i].mk+=use;
@@ -108,12 +113,23 @@ function cricketDart(G,num,mult){
   return {ev:"dart",i:i}}
 function clockHit(G,hit){
   if(G.over)return {ev:"reject",why:"state"};
-  snap(G);var i=G.cur,p=G.p[i];G.st[i].d++;
+  snap(G);note(G,hit?"1":"0");var i=G.cur,p=G.p[i];G.st[i].d++;
   if(hit){p.h++;p.t++;G.st[i].mk++;if(p.t>21)return legWon(G,i)}
   G.darts++;
   if(G.darts>=3){next(G);return {ev:"next",i:i}}
   return {ev:"dart",i:i}}
-function endTurn(G){snap(G);var i=G.cur;next(G);return {ev:"next",i:i}}
+/* Spela upp en sparad match från loggen. Ger matchen i sitt slutläge, eller null om loggen saknas eller inte stämmer. each(G, händelse) anropas efter varje steg. */
+function replay(h,each){
+  if(!h||typeof h.log!=="string"||!h.log||!h.fmt)return null;
+  var G=create({type:h.type,start:h.start,dbl:h.dbl,legs:h.fmt.legs,sets:h.fmt.sets,names:h.names,first:h.first}),L=h.log.split(" "),i,t,d,e;
+  for(i=0;i<L.length;i++){
+    if(G.over)return null;
+    t=L[i];d=/^([SDT])(\d+)$/.exec(t);d=d?[+d[2],"_SDT".indexOf(d[1])]:t==="M"?[0,1]:null;
+    e=t==="-"&&G.type!=="x01"?endTurn(G):G.type==="clock"?clockHit(G,t==="1"):G.type==="cricket"?(d?cricketDart(G,d[0],d[1]):null):d?throwDart(G,d[0],d[1]):/^\d+(\/[12])?$/.test(t)?submitTotal(G,parseInt(t,10),+t.split("/")[1]||3):null;
+    if(!e||e.ev==="reject")return null;
+    G.hist.length=0;if(each)each(G,e)}
+  return G.over&&G.win===h.win?G:null}
+function endTurn(G){snap(G);note(G,"-");var i=G.cur;next(G);return {ev:"next",i:i}}
 function avg(st){return st&&st.d?st.s/st.d*3:null}
 
 /* Pågående match från första versionen av appen: fyll på de nya fälten, även i ångrahistoriken. */
@@ -130,6 +146,6 @@ function upgradeGame(g){
   return g}
 
 var api={CN:CN,need:need,clone:clone,checkout:checkout,outCost:outCost,outDarts:outDarts,possible:possible,dartVal:dartVal,dartLab:dartLab,turnSum:turnSum,
-  create:create,snap:snap,undo:undo,submitTotal:submitTotal,throwDart:throwDart,cricketDart:cricketDart,clockHit:clockHit,endTurn:endTurn,avg:avg,upgradeGame:upgradeGame};
+  create:create,snap:snap,undo:undo,submitTotal:submitTotal,throwDart:throwDart,cricketDart:cricketDart,clockHit:clockHit,endTurn:endTurn,replay:replay,avg:avg,upgradeGame:upgradeGame};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Engine=api;
 })(typeof self!=="undefined"?self:this);

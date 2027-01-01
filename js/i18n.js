@@ -8,6 +8,7 @@ var EN={"Wins total": "Wins"};
 /* [svenska, tyska] */
 var D={
  "Play":["Spela","Spielen"],
+ "The history could not be loaded. Close the app and open it again.":["Historiken gick inte att läsa in. Stäng appen och öppna den igen.","Der Verlauf konnte nicht geladen werden. Schließe die App und öffne sie erneut."],
  "Players":["Spelare","Spieler"],
  "Stats":["Statistik","Statistik"],
  "Settings":["Inställningar","Einstellungen"],
@@ -239,6 +240,11 @@ var D={
  "Show the score on a TV":["Visa ställningen på TV","Spielstand auf dem Fernseher"],
  "Player names and scores are sent through Google Firebase while this is on.":["Spelarnamn och ställning skickas via Google Firebase medan det är på.","Spielernamen und Spielstand werden über Google Firebase gesendet, solange es an ist."],
  "Open {0} in the TV's web browser and enter the code:":["Öppna {0} i TV:ns webbläsare och skriv in koden:","Öffne {0} im Browser des Fernsehers und gib den Code ein:"],
+ "The code works for ten minutes. The TV then stays connected by itself.":["Koden gäller i tio minuter. Sedan är TV:n ansluten av sig själv.", "Der Code gilt zehn Minuten. Danach bleibt der Fernseher verbunden."],
+ "The code is wrong or too old. Check the code on your phone.":["Koden är fel eller för gammal. Titta på koden i mobilen.", "Der Code ist falsch oder abgelaufen. Schau auf dein Handy."],
+ "No connection. Try again.":["Ingen anslutning. Försök igen.", "Keine Verbindung. Versuche es noch einmal."],
+ "Connect another phone":["Anslut en annan mobil", "Anderes Handy verbinden"],
+ "Privacy":["Integritet", "Datenschutz"],
  "New code":["Ny kod","Neuer Code"],
  "Connected":["Ansluten","Verbunden"],
  "Connecting …":["Ansluter …","Verbinden …"],
@@ -247,7 +253,6 @@ var D={
  "Waiting for a match":["Väntar på en match","Warten auf ein Spiel"],
  "Start a match on your phone.":["Starta en match på mobilen.","Starte ein Spiel auf dem Handy."],
  "Code":["Kod","Code"],
- "Change code":["Byt kod","Code ändern"],
  "TV mode is not available yet.":["TV-läget är inte klart än.","Der TV-Modus ist noch nicht verfügbar."],
  "Sound on the TV":["Ljud på TV:n","Ton am Fernseher"],
  "Darts and fanfare from the TV speakers.":["Pilar och fanfar i TV:ns högtalare.","Pfeile und Fanfare aus dem Fernseher."],
