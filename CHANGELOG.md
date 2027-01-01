@@ -1,6 +1,6 @@
 # Ändringslogg
 
-## 2.11.0 – ej publicerad
+## 2.11.0 – 2027-01-01
 
 - Varje omgång sparas i matchhistoriken, och varje pil när den matas in en och en. Syns inte ännu, men är underlaget för kommande statistik. Äldre matcher har kvar sina summor.
 - Matcherna ligger i en ny lagring utan gräns på 5 000 matcher. Den gamla datan flyttas automatiskt och ligger kvar som reserv.
