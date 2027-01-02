@@ -1,6 +1,6 @@
 # Ändringslogg
 
-## 2.13.0 – ej publicerad
+## 2.13.0 – 2027-01-02
 
 - Träning: Bob's 27, 121 och 170 Checkout, dubblar, tripplar, 100 pilar på 20 och Bullseye, med historik, träffsäkerhet och personliga rekord.
 - Förslag på övningar utifrån spelarens egen statistik.
