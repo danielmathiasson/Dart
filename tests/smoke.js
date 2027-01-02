@@ -54,6 +54,11 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   const w=await open(t,"/tv/#"+k);await w.waitForSelector('[role="alert"]');S.skew=0;
   await act(m,"menu");await act(m,"settings");await act(m,"tvnew");await m.waitForFunction(o=>{const x=document.getElementById("tvc").textContent.replace(" ","");return /^\d{6}$/.test(x)&&x!==o},k);a.ok(!S.db.codes[k]);await v.waitForFunction(()=>!/241/.test(document.getElementById("s").textContent));
   await m.click('[data-a="tvon"]');await m.waitForTimeout(400);a.deepEqual(S.db.rooms,{});a.deepEqual(S.db.codes,{})});
+ await step("ny version: ruta på startsidan, inte under match, och matcherna finns kvar",async()=>{
+  const q=await open(await ctx());await act(q,"game","clock");await act(q,"delall");await act(q,"start-game");for(let i=0;i<21;i++)await act(q,"hit");await q.evaluate(()=>navigator.serviceWorker.ready);await q.waitForFunction(()=>!!navigator.serviceWorker.controller);await q.reload();await enter(q);
+  a.equal(await q.locator('[data-a="update"]').count(),0);await act(q,"start-game");await act(q,"hit");S.ver="9.9.9";await q.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await q.waitForFunction(()=>UPD);
+  a.ok(await q.isVisible('[data-a="hit"]'));await act(q,"menu");await q.waitForSelector('[data-a="resume"]');a.equal(await q.locator('[data-a="update"]').count(),0);
+  await q.evaluate(()=>{G=null;save();setupView()});await q.waitForSelector('[data-a="update"]');await shot(q,"uppdatera");await act(q,"update");await q.waitForFunction(()=>typeof APPVER!=="undefined"&&APPVER==="9.9.9");await enter(q);a.equal((await hist(q)).length,1);a.equal(await q.locator('[data-a="update"]').count(),0);S.ver=null});
  await step("integritetssidan på rätt språk",async()=>{await act(p,"settings");await shot(p,"installningar");await p.click('a[href="privacy/#sv"]');await p.waitForSelector("[data-l=sv].on");a.ok(!(await p.isVisible("[data-l=en]")));await shot(p,"integritet")});
  a.deepEqual(errs,[]);console.log(n+" steg klara")}
  catch(e){console.error(e);if(errs.length)console.error("Fel på sidan:",errs);process.exitCode=1}

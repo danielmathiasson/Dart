@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.11.0";
+var APPVER="2.11.1";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var IDB=null;try{IDB=window.indexedDB||null}catch(e){}
@@ -30,10 +30,18 @@ function nav(t){enter(t);app.classList.remove("hm");document.getElementById("nav
 function head(t){return '<h1 class="pt">'+t+'</h1>'}
 /* Spela-fliken visar bara valen i korthet; detaljerna ligger i ett ark som öppnas nerifrån. SHEET = {k:"match"} eller {k:"who",i:plats} */
 var SHEET=null;
+/* En ny version hämtas i bakgrunden (sw.js). När den är på plats visas en ruta på startsidan, men aldrig medan en match pågår. */
+var UPD=false;
+(function(){
+ var w=navigator.serviceWorker,had=w&&w.controller,at=Date.now();if(!w)return;
+ w.addEventListener("controllerchange",function(){if(!had){had=true;return}UPD=true;if(app.classList.contains("hm")&&!SHEET)setupView()});
+ document.addEventListener("visibilitychange",function(){if(document.hidden||Date.now()-at<36e5)return;at=Date.now();w.getRegistration().then(function(r){if(r)return r.update()}).catch(function(){})});
+})();
 function setupView(){
  PREV=[];var x=SETUP.game==="x01",n=SETUP.names.length,f=E.need,tot=n+(SETUP.bot?1:0);
  var h='<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><div><h1 aria-label="DartPocket">DA<span>R</span>T<b>POCKET</b></h1><p>Your game. Your score.</p><small>'+T("Version {0}",APPVER)+'</small></div></header>';
  if(G&&!G.over)h+='<div class="going"><div><b>'+T("Match in progress")+'</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">'+T("Resume")+'</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">'+T("End")+'</button></div>';
+ else if(UPD)h+='<div class="going" role="status"><div><b>'+T("New version available")+'</b><span>'+T("Your matches are kept.")+'</span></div><button class="btn sm" data-a="update">'+T("Update")+'</button></div>';
  h+='<div class="gt">'+[["x01",SETUP.start,T("Count down")],["cricket",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M7 7l10 10"/><circle cx="12" cy="12" r="10"/></svg>',"Cricket"],["clock",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5V12l3.5 2.2"/><circle cx="12" cy="12" r="10"/></svg>',"Clock"]].map(function(g){return '<button data-a="game" data-v="'+g[0]+'" aria-pressed="'+(SETUP.game===g[0])+'"><b>'+g[1]+'</b><span>'+g[2]+'</span></button>'}).join("")+'</div>';
  h+='<button class="rule" data-a="sheet"><span>'+(x?SETUP.start+", "+T(SETUP.dbl?"double out":"straight out"):GAMES.filter(function(g){return g.id===SETUP.game})[0].id==="cricket"?T("Cricket, 20–15 and Bull"):T("Around the Clock, 1–20 and Bull"))+'<small>'+(SETUP.sets>1?T("First to {0} sets, {1} legs per set",f(SETUP.sets),f(SETUP.legs)):SETUP.legs>1?T("Best of {0}, first to {1} legs",SETUP.legs,f(SETUP.legs)):T("One leg decides it"))+'</small></span><i>'+T("Edit")+ICO.next+'</i></button>';
  h+='<div class="lab"><span>'+T("Players")+'</span>'+(tot>1?'<button data-a="delall">'+T("Remove all")+'</button>':"")+'</div><div class="slots">';
@@ -323,6 +331,7 @@ document.addEventListener("click",function(e){
  else if(a==="entry"){if(v==="total"&&G.tn.length){toast(T("Finish the turn first, or undo the darts"))}else{SETUP.entry=v;KP="";MULT=1;save();render()}}
  else if(a==="dt"){var dd=v==="50"?{n:25,m:2}:{n:+v,m:v==="25"?1:MULT};after(E.throwDart(G,dd.n,dd.m),dd)}
  else if(a==="outn"){ov.hidden=true;sendTotal(+KP,+v)}
+ else if(a==="update")location.reload();
  else if(a==="resume"){ov.hidden=true;render()}
  else if(a==="endask"){askEnd()}
  else if(a==="endyes"){var ct=G&&G.cup&&G.cup.t;ov.hidden=true;G=null;KP="";save();if(ct&&cupById(ct)){leave();openCup(ct)}else setupView()}

@@ -16,6 +16,7 @@ module.exports=function(root){
     const[x,y]=k.split("/").filter(Boolean);S.db[x]=S.db[x]||{};if(v===null)delete S.db[x][y];else S.db[x][y]=v;S.subs.filter(s=>s.k===k).forEach(s=>s.r.write("event: put\ndata: "+JSON.stringify({path:"/",data:v})+"\n\n"));json(200,v)});return}
   let f=path.join(S.root,p);if(!f.startsWith(S.root))return json(403,{});if(p.endsWith("/"))f+="index.html";else if(fs.existsSync(f)&&fs.statSync(f).isDirectory()){r.writeHead(301,{Location:p+"/"});return r.end()}
   if(!fs.existsSync(f))return json(404,{});
+  if(S.ver&&(p==="/sw.js"||p==="/js/app.js")){r.writeHead(200,{"Content-Type":"text/javascript","Cache-Control":"no-cache"});return r.end(fs.readFileSync(f,"utf8").replace(/(VER(?:SION)?=")[\d.]+"/,"$1"+S.ver+'"'))}
   r.writeHead(200,{"Content-Type":MIME[f.split(".").pop()]||"application/octet-stream","Cache-Control":"no-cache"});
   if(p==="/js/tvcfg.js"&&S.cfg){const o="http://localhost:"+srv.address().port;return r.end('window.DartTVCfg='+JSON.stringify({url:o+"/db",auth:o+"/id",tok:o+"/tok",key:"k",live:true}))}
   fs.createReadStream(f).pipe(r)});

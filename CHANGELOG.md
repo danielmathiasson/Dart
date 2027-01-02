@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## 2.11.1 – 2027-01-02
+
+- TV-läget är synligt för alla, under Inställningar.
+- När en ny version är hämtad visas en ruta på startsidan med knappen "Uppdatera". Den visas aldrig medan en match pågår. Gäller uppdateringar efter den här.
+
 ## 2.11.0 – 2027-01-01
 
 - Varje omgång sparas i matchhistoriken, och varje pil när den matas in en och en. Syns inte ännu, men är underlaget för kommande statistik. Äldre matcher har kvar sina summor.
