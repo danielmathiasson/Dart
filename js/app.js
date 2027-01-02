@@ -18,17 +18,17 @@ function opt(l,a,cur,L){return '<div class="opt"><span>'+l+'</span><div class="s
 function bo(L,u){return L.map(function(n){return [n,n,T(u,n)]})}
 function leave(){PLAY=false;clearTimeout(BT);wake();clearFx();if(document.body.classList.contains("play")){document.body.classList.remove("play");scrollTo(0,0)}}
 /* ---------- menyraden längst ner (döljs under match) ---------- */
-var NAV=[["home","Match tab",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/>'],
- ["train","Training",'<path d="M7 7v10M17 7v10M3.5 9.5v5M20.5 9.5v5M7 12h10" stroke-width="2.4"/>'],
- ["cup","Tournament",'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.2 5 3.5 5M17 6h3c0 3-1.2 5-3.5 5M12 14v4M8.5 20h7"/>'],
+var NAV=[["home","Play",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/>'],
+ ["admin","Players",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>'],
  ["stats","Stats",'<path d="M5 20v-6M12 20V5M19 20v-9" stroke-width="3"/>'],
- ["admin","Players",'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.500 4.700a3.600 3.600 0 0 1 0 6.600M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>']];
-/* inställningarna nås från Match-sidan: fem val är vad som får plats i menyn på en liten mobil */
-var SETICO='<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
+ ["settings","Settings",'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>']];
+/* Under Spela ligger allt man kan spela. Nya lägen läggs till här, inte i menyn längst ner. PT = det som visas nu. */
+var PT="home",PLAYTABS=[["home","Match tab"],["cup","Tournament"],["train","Training"]];
+function hero(t){return '<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><div><h1 aria-label="DartPocket">DA<span>R</span>T<b>POCKET</b></h1><p>Your game. Your score.</p><small>'+T("Version {0}",APPVER)+'</small></div></header><div class="pts" role="group" aria-label="'+T("Play")+'">'+PLAYTABS.map(function(x){return '<button data-a="'+x[0]+'" aria-pressed="'+(x[0]===t)+'">'+T(x[1])+'</button>'}).join("")+'</div>'}
 var VW="";
 /* mjuk övergång när man byter sida, men inte när samma sida ritas om */
 function enter(k){if(VW===k)return;VW=k;app.classList.remove("vw");void app.offsetWidth;app.classList.add("vw")}
-function nav(t){enter(t);app.classList.remove("hm");document.getElementById("nav").setAttribute("aria-label",T("Menu"));document.getElementById("nav").setAttribute("aria-label",T("Menu"));document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+T(n[1])+'</span></button>'}).join("")}
+function nav(t){if(t==="home"||t==="cup"||t==="train"){PT=t;t="home"}enter(t);app.classList.remove("hm");document.getElementById("nav").setAttribute("aria-label",T("Menu"));document.getElementById("nav").setAttribute("aria-label",T("Menu"));document.getElementById("nav").innerHTML=NAV.map(function(n){return '<button data-a="'+n[0]+'"'+(n[0]===t?' aria-current="page"':"")+'><svg viewBox="0 0 24 24" aria-hidden="true">'+n[2]+'</svg><span>'+T(n[1])+'</span></button>'}).join("")}
 function head(t){return '<h1 class="pt">'+t+'</h1>'}
 /* Spela-fliken visar bara valen i korthet; detaljerna ligger i ett ark som öppnas nerifrån. SHEET = {k:"match"} eller {k:"who",i:plats} */
 var SHEET=null;
@@ -41,7 +41,7 @@ var UPD=false;
 })();
 function setupView(){
  PREV=[];var x=SETUP.game==="x01",n=SETUP.names.length,f=E.need,tot=n+(SETUP.bot?1:0);
- var h='<header class="hero"><svg viewBox="0 0 200 200" aria-hidden="true">'+DartBoard.face()+'</svg><div><h1 aria-label="DartPocket">DA<span>R</span>T<b>POCKET</b></h1><p>Your game. Your score.</p><small>'+T("Version {0}",APPVER)+'</small></div><button class="setb" data-a="settings" aria-label="'+T("Settings")+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+SETICO+'</svg></button></header>';
+ var h=hero("home");
  if(G&&!G.over)h+='<div class="going"><div><b>'+T("Match in progress")+'</b><span class="ell">'+esc(G.names.join(" – "))+'</span></div><button class="btn sm" data-a="resume">'+T("Resume")+'</button><button class="btn sec sm" data-a="endask" style="color:var(--red)">'+T("End")+'</button></div>';
  else if(UPD)h+='<div class="going" role="status"><div><b>'+T("New version available")+'</b><span>'+T("Your matches are kept.")+'</span></div><button class="btn sm" data-a="update">'+T("Update")+'</button></div>';
  h+='<div class="gt">'+[["x01",SETUP.start,T("Count down")],["cricket",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M7 7l10 10"/><circle cx="12" cy="12" r="10"/></svg>',"Cricket"],["clock",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5V12l3.5 2.2"/><circle cx="12" cy="12" r="10"/></svg>',"Clock"]].map(function(g){return '<button data-a="game" data-v="'+g[0]+'" aria-pressed="'+(SETUP.game===g[0])+'"><b>'+g[1]+'</b><span>'+g[2]+'</span></button>'}).join("")+'</div>';
@@ -77,7 +77,7 @@ function botPlan(){var L=SETUP.names.filter(function(n){return !ST.guest(n)}),S=
 /* ---------- inställningar: sådant som inte hör till en enskild match ---------- */
 function tgl(a,on,t,d,off){return '<label class="tg"><input type="checkbox" data-a="'+a+'"'+(on?" checked":"")+(off?" disabled":"")+'><span>'+t+'<small>'+d+'</small></span></label>'}
 function settingsView(){
- var no=T("Not supported on this device."),h=top2("home",T("Settings"));
+ var no=T("Not supported on this device."),h=head(T("Settings"));
  h+='<section class="card"><h2>'+T("Language")+'</h2><div class="seg">'+LANGS.map(function(l){return '<button data-a="lang" data-v="'+l[0]+'" lang="'+l[0]+'" aria-pressed="'+(I18N.lang===l[0])+'" style="font-size:16px">'+l[1]+'</button>'}).join("")+'</div></section><section class="card"><h2>'+T("Commentator")+'</h2>'+tgl("voice",SETUP.voice&&CANVOICE,T("Voice calls"),CANVOICE?T("Calls out scores, big hits and winners."):no,!CANVOICE);
  if(SETUP.voice&&CANVOICE)h+='<div class="vl">'+opt(T("Voice"),"vl",SETUP.vl,[["caller",T("Caller")]].concat(LANGS))+'</div>'+(SETUP.vl==="caller"?'<p class="sub note">'+T("Calls the big moments in English. Everyday scores are not read out.")+'</p>':DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">'+T("No male voice for this language on your phone.")+(SETUP.vl==="en"?"":" "+T("Try English."))+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">'+T("Listen")+'</button>';
  h+='</section><section class="card"><h2>'+T("Sound and screen")+'</h2>'+tgl("snd",SETUP.snd,T("Sound effects"),T("Darts hitting the board and a fanfare for the winner."))+tgl("wake",SETUP.wake&&CANWAKE,T("Keep screen on"),CANWAKE?T("The screen stays on during a match."):no,!CANWAKE)+'</section>';

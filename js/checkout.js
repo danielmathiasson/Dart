@@ -13,7 +13,7 @@ function checkoutView(){
  h+='<div class="kp">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button data-a="con" data-v="'+n+'">'+n+'</button>'}).join("")+'<button class="fn" data-a="coc">'+T("Clear")+'</button><button data-a="con" data-v="0">0</button><button class="fn" data-a="cob" aria-label="'+T("Delete")+'">'+DartBoard.ICON.del+'</button></div>';
  app.innerHTML=h}
 Object.assign(PACT,{
- cocalc:function(){CO.from=VW==="train"?"train":"home";checkoutView();scrollTo(0,0)},
+ cocalc:function(){CO.from=PT==="train"?"train":"home";checkoutView();scrollTo(0,0)},
  /* en fjärde siffra, eller ett tal över 180, börjar om med den siffran */
  con:function(v){var n=String(+(CO.v+v));CO.v=+n>180?String(+v||""):n==="0"?"":n;checkoutView()},
  coc:function(){CO.v="";checkoutView()},cob:function(){CO.v=CO.v.slice(0,-1);checkoutView()},

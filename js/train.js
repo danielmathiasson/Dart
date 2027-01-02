@@ -20,7 +20,7 @@ function trPid(){if(pById(TPID))return TPID;var n=SETUP.names.filter(function(x)
 function trName(){var p=pById(trPid());return p?p.n:T("Player {0}",1)}
 /* ---------- översikten ---------- */
 function trainView(){
- TD=TDONE=null;TPG="train";leave();nav("train");var pid=trPid(),p=pById(pid),h=head(T("Training"));
+ TD=TDONE=null;TPG="train";leave();nav("train");var pid=trPid(),p=pById(pid),h=hero("train");
  h+='<button class="vsr" data-a="drwho">'+av(p,p?p.n:"1","md")+'<span class="ell">'+esc(trName())+'</span><i>'+T("Change")+ICO.next+'</i></button>';
  if(TCUR)h+='<div class="going"><div><b>'+T("Exercise in progress")+'</b><span class="ell">'+esc(drName(TCUR.d))+'</span></div><button class="btn sm" data-a="drresume">'+T("Resume")+'</button><button class="btn sec sm" data-a="drdrop" style="color:var(--red)">'+T("End")+'</button></div>';
  var A=p?adviceFor(pid):[];

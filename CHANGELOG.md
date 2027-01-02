@@ -5,7 +5,7 @@
 - Träning: Bob's 27, 121 och 170 Checkout, dubblar, tripplar, 100 pilar på 20 och Bullseye, med historik, träffsäkerhet och personliga rekord.
 - Förslag på övningar utifrån spelarens egen statistik.
 - Ghost Mode: tävla mot ett av sina egna tidigare leg, omgång för omgång.
-- Menyn: Match, Träning, Turnering, Statistik och Spelare. Inställningar nås från knappen uppe till höger på Match-sidan.
+- Under Spela väljer man nu Match, Turnering eller Träning. Menyn längst ner har Spela, Spelare, Statistik och Inställningar.
 - Träningen sparas för sig, påverkar inte matchstatistiken och följer med i säkerhetskopian.
 
 ## 2.12.1 – 2027-01-02

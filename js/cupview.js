@@ -12,7 +12,7 @@ function matchLab(t,m){return m.k!==undefined?stageName(t,m):t.gs.length>1?T("Gr
 function setLab(s,ko){return (s.type==="x01"?s.start+(s.dbl?" "+T("double out"):""):s.type==="cricket"?"Cricket":"Around the Clock")+" · "+T("best of {0}",ko?s.ko:s.legs)}
 /* ---------- lista ---------- */
 function cupsView(){
- nav("cup");CT=null;var h=head(T("Tournaments"))+'<button class="btn" data-a="cnew">+ '+T("New tournament")+'</button><div style="height:14px"></div>';
+ nav("cup");CT=null;var h=hero("cup")+'<button class="btn" data-a="cnew">+ '+T("New tournament")+'</button><div style="height:14px"></div>';
  if(!CUPS.length)h+='<div class="empty">'+DartBoard.ICON.cup+'<p>'+T("Gather 4 to 32 players. The app draws the matches and keeps the tables and the bracket up to date.")+'</p></div>';
  h+=CUPS.slice().sort(function(a,b){return b.t-a.t}).map(function(t){var s=CU.status(t);return '<button class="cc2" data-a="copen" data-v="'+t.id+'"><span class="ell"><b>'+esc(t.name)+'</b><small>'+T(FM[t.fmt][0])+' · '+T("{0} players",t.pl.length)+'</small></span><i class="'+(s.over?"ok":"")+'">'+(s.over?s.win!==null?DartBoard.ICON.cup+esc(pn(t,s.win)):T("Finished"):s.done+"/"+s.total)+'</i><u style="width:'+Math.round(s.done/s.total*100)+'%"></u></button>'}).join("");
  app.innerHTML=h}

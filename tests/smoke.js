@@ -34,7 +34,7 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   await p.evaluate(()=>{while(!G.over){const h=DartBot.toss(G,G.bot[1]);DartBot.apply(G,h)}record();save()});const h=(await hist(p)).pop();a.ok(E.replay(h));await p.evaluate(()=>{G=null;save()})});
  await step("turnering, statistik, spelare och inställningar går att öppna",async()=>{
   await p.reload();await enter(p);await act(p,"cup");await act(p,"cnew");for(const x of["Ada","Bo","Cia","Dan"]){await p.fill("#cp",x);await p.press("#cp","Enter")}await act(p,"cstart");await p.waitForSelector(".mr");
-  for(const v of["stats","admin","train","home","settings","home"]){await act(p,v);await p.waitForTimeout(60);a.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"för bred: "+v)}});
+  for(const v of["home","train","cup","home","stats","admin","settings","home"]){await act(p,v);await p.waitForTimeout(60);a.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"för bred: "+v)}});
  await step("offline: startar, spelar, sparar",async()=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>(await caches.keys()).length>0);await p.reload();await c.setOffline(true);await p.reload();await enter(p);
   const k=(await hist(p)).length;await act(p,"game","clock");await act(p,"delall");await act(p,"start-game");for(let i=0;i<21;i++)await act(p,"hit");await p.waitForTimeout(150);await p.reload();await enter(p);a.equal((await hist(p)).length,k+1);await c.setOffline(false)});
