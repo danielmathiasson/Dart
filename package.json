@@ -1,6 +1,6 @@
 {
   "name": "dartpocket",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "private": true,
   "description": "Bara för tester. Appen själv har inga beroenden och inget byggsteg.",
   "scripts": {

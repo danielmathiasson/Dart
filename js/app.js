@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.12.0";
+var APPVER="2.12.1";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var IDB=null;try{IDB=window.indexedDB||null}catch(e){}

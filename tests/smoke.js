@@ -76,6 +76,18 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   a.match(u,/\/\?tv=[A-Za-z0-9]{24}$/);const m=await open(c,u.slice(S.url.length));await m.click("#splash");await m.waitForSelector("#splash",{state:"detached"});await shot(m,"tv-fraga");a.deepEqual(Object.keys(S.db.rooms||{}).length,0);a.ok(!m.url().includes("tv="));
   await act(m,"tvgo");await v.waitForSelector("h1");await act(m,"start-game");await total(m,60);await v.waitForFunction(()=>/241/.test(document.getElementById("s").textContent));
   await m.reload();await enter(m);await act(m,"settings");await m.click('[data-a="tvon"]');await m.waitForTimeout(400);a.deepEqual(S.db.rooms,{})});
+ await step("TV: fastnar inte på gammal ställning",async()=>{
+  const c=await ctx(),t=await B.newContext({viewport:{width:1920,height:1080},locale:"sv-SE"}),score=async(v,s)=>v.waitForFunction(s=>document.getElementById("s").innerText.includes(s),String(s),{timeout:8000});
+  const play=(p,n)=>p.evaluate(n=>{SETUP.names=["Ada","Bo"];newGame();after(E.submitTotal(G,n))},n);
+  const x=await open(c);await act(x,"settings");await x.click('[data-a="tvon"]');await x.waitForFunction(()=>/^\d{3} \d{3}$/.test(document.getElementById("tvc").textContent));const v=await open(t,"/tv/#"+(await x.textContent("#tvc")).replace(" ",""));await v.waitForSelector("h1");await play(x,60);await score(v,241);
+  await v.mouse.move(50,50);await v.mouse.move(90,90);await v.click("#byt");await v.waitForSelector(".qr svg");await v.waitForTimeout(300);
+  const id=S.subs.map(s=>s.k.split("/")[2]).filter(r=>!S.db.rooms[r]).pop(),y=await open(c,"/?tv="+id);await y.click("#splash");await y.waitForSelector("#splash",{state:"detached"});await act(y,"tvgo");await play(y,100);await score(v,201);
+  await play(x,26);await score(v,275);a.deepEqual(Object.keys(S.db.rooms),[id]);
+  await play(y,45);await score(v,256);await x.evaluate(()=>dispatchEvent(new Event("focus")));await score(v,275);
+  await x.evaluate(()=>{SETUP.names=["Ada"];SETUP.game="clock";newGame();for(let i=0;i<21;i++)after(E.clockHit(G,true))});await score(v,"Ada");await v.waitForTimeout(300);await v.reload();await score(v,"Ada");a.equal(await v.locator("#chg").count(),0);
+  S.db.rooms[id].t=Date.now()-11*6e4;await v.reload();await v.waitForSelector("#chg");
+  await x.evaluate(()=>{SETUP.game="x01";SETUP.names=["Ada","Bo"];newGame();after(E.submitTotal(G,81))});await score(v,220);S.db.rooms[id].t=Date.now()-60*6e4;await v.reload();await score(v,220);S.db.rooms[id].t=Date.now()-130*6e4;await v.reload();await v.waitForSelector("#chg");
+  await x.evaluate(()=>{TV.on=false;tvStore();tvClear(TV.room)});await x.waitForTimeout(400)});
  await step("ny version: ruta på startsidan, inte under match, och matcherna finns kvar",async()=>{
   const q=await open(await ctx());await act(q,"game","clock");await act(q,"delall");await act(q,"start-game");for(let i=0;i<21;i++)await act(q,"hit");await q.evaluate(()=>navigator.serviceWorker.ready);await q.waitForFunction(()=>!!navigator.serviceWorker.controller);await q.reload();await enter(q);
   a.equal(await q.locator('[data-a="update"]').count(),0);await act(q,"start-game");await act(q,"hit");S.ver="9.9.9";await q.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await q.waitForFunction(()=>UPD);

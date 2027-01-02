@@ -1,5 +1,11 @@
 # Ändringslogg
 
+## 2.12.1 – ej publicerad
+
+- TV-läget fastnar inte längre på en gammal ställning när appen är öppen i flera flikar.
+- Ett färdigt resultat visas på TV:n i tio minuter, en match där inget händer i två timmar. Sedan väntar TV:n på nästa match.
+- Knappen "Anslut en annan mobil" går att nå även medan en match visas: rör fjärrkontrollen.
+
 ## 2.12.0 – 2027-01-02
 
 - Spelarstatistik för 7 dagar, 30 dagar, 1 år eller allt, med jämförelse mot perioden innan.

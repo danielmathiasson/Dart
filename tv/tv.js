@@ -18,7 +18,7 @@ function key(k){
  if(k==="C")pin="";else if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
  if(pin.length===6){find(pin);return}
  pinView();var b=S.querySelector('[data-k="'+k+'"]');if(b)b.focus()}
-document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"){stop();put(K,"");pin="";pinView()}});
+document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"||t.id==="byt"){BYT.style.display="none";clearFx();SB.style.display="none";stop();put(K,"");pin="";pinView()}});
 document.addEventListener("keydown",function(e){if(code)return;var k=e.key||"",n=e.keyCode;if(!/^\d$/.test(k)&&((n>=48&&n<=57)||(n>=96&&n<=105)))k=String((n-48)%48);if(/^\d$/.test(k)){key(k);e.preventDefault()}else if(k==="Backspace"){key("⌫");e.preventDefault()}});
 /* QR-koden: TV:n hittar på ett rum, mobilen läser in det och börjar skicka dit. Då behövs ingen kod. */
 var QR="",qs=null,qt=null,qb=0;
@@ -66,6 +66,9 @@ setInterval(function(){if(code&&src&&Date.now()-beat>75000)again()},15000);
 function got(o){
  var d=o&&typeof o.d==="string"?o.d:"";if(d===last&&seen!==null)return;last=d;if(!d){fresh=1;seen=seen===null?-1:seen;wait();return}
  var s;try{s=JSON.parse(d)}catch(e){return}
+ /* det första som läses in kan vara gammalt; allt som kommer sedan är nytt */
+ AT=Date.now()-(seen===null&&o.t>0?Math.max(0,Date.now()-o.t):0);DONE=s.m?s.m.win>=0:!!(s.c&&s.c.win);
+ if(stale()){if(s.ev)seen=s.ev.i;if(s.sp)spSeen=s.sp.i;fresh=1;wait();return}
  QON=s.q!==0;if(!QON)DartSound.stop();
  if(s.l&&s.l!==I18N.lang)I18N.set(s.l);
  try{if(s.m)match(s.m);else if(s.c)cup(s.c);else wait()}catch(e){wait()}
@@ -73,6 +76,13 @@ function got(o){
  if(ev)flash(s.ev,s.m);else if(nd>darts&&seen!==null)sound("dart");
  if(s.m&&s.m.win<0&&!ev&&document.getElementById("fx")&&document.getElementById("fx").className==="win")clearFx();
  darts=nd;if(s.ev)seen=s.ev.i;if(s.sp){if(s.sp.i!==spSeen&&(spSeen!==null||fresh))DartCaller.call(s.sp.k,s.sp.n,s.m&&s.m.fin);spSeen=s.sp.i}fresh=1;hint()}
+/* Ett färdigt resultat visas i tio minuter, en match där inget händer i två timmar. Sedan väntar TV:n på nästa. */
+var AT=0,DONE=false,BYT=document.getElementById("byt"),bt=null;
+function stale(){return Date.now()-AT>(DONE?6e5:72e5)}
+setInterval(function(){if(code&&!document.getElementById("chg")&&last&&stale())wait()},20000);
+/* rör man fjärrkontrollen visas knappen för att byta mobil en stund, även mitt i en match */
+function byt(){if(!code||document.getElementById("chg")){BYT.style.display="none";return}BYT.textContent=T("Connect another phone");BYT.style.display="block";clearTimeout(bt);bt=setTimeout(function(){BYT.style.display="none"},10000)}
+["keydown","mousemove","touchend"].forEach(function(t){document.addEventListener(t,byt)});
 /* ---------- ljud ---------- */
 var fresh=0,QON=true,SB=document.getElementById("ljud");
 function sound(k){if(QON&&DartSound.running())DartSound.play(k)}

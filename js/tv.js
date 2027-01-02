@@ -9,6 +9,12 @@ var TVOK=(function(){if(!TVC.url||!TVC.key||!window.fetch)return false;if(/[?&]t
 function tvStore(){try{localStorage.setItem(TVK,JSON.stringify({on:TV.on,room:TV.room,rt:TV.rt,snd:TV.snd,vc:TV.vo}))}catch(e){}}
 function tvCode(){var a=new Uint32Array(1);crypto.getRandomValues(a);return ("00000"+a[0]%1000000).slice(-6)}
 function tvRoom(){var a=new Uint8Array(24),c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",s="";crypto.getRandomValues(a);for(var i=0;i<24;i++)s+=c.charAt(a[i]%c.length);return s}
+/* Appen kan vara öppen i flera flikar, t.ex. efter att QR-koden lästs av. Alla ska skicka till det rum som valdes sist, annars fastnar TV:n. */
+function tvSync(){
+ var s=null;try{s=JSON.parse(localStorage.getItem(TVK))}catch(e){}if(!s||!/^[A-Za-z0-9]{24}$/.test(s.room))return;
+ if(s.rt&&s.rt!==TV.rt){TV.rt=String(s.rt);TVTOK=null}
+ if(s.room===TV.room&&!!s.on===TV.on)return;
+ TV.room=s.room;TV.on=!!s.on;TVSENT=undefined;TVS="";TVC6="";if(document.getElementById("tvc")||app.querySelector("[data-a=tvon]"))settingsView()}
 function tvLoad(){if(!TVOK)return;try{var s=JSON.parse(localStorage.getItem(TVK));if(s)TV={on:!!s.on,room:/^[A-Za-z0-9]{24}$/.test(s.room)?s.room:tvRoom(),rt:String(s.rt||""),snd:s.snd!==false,vo:s.vc!==undefined?!!s.vc:true}}catch(e){}if(TV.on)tvPush()}
 /* ---------- det som visas ---------- */
 function tvCup(t){
@@ -57,7 +63,8 @@ function tvPair(n){
   function(e){TVPB=false;if(e&&e.st===401)TVTOK=null;TVPT=setTimeout(function(){tvPair(n+1)},e&&e.st===401&&n<3?100:Math.min(30000,2000*Math.pow(2,Math.min(n,4))))})}
 function tvUnpair(){var c=TVC6;TVC6="";if(c)tvPut("codes/"+c,null).catch(function(){})}
 function tvSend(){
- if(!TV.on||TVBUSY)return;var d=JSON.stringify(tvState()||{v:1,l:I18N.lang,q:TV.snd?1:0,ev:TVEV});if(d===TVSENT)return; /* utan match: ett tomt läge, så att TV:n ser att mobilen är ansluten */
+ if(document.hidden)return;tvSync();if(!TV.on||TVBUSY)return; /* en dold flik skickar inget: den som syns bestämmer vad TV:n visar */
+ var d=JSON.stringify(tvState()||{v:1,l:I18N.lang,q:TV.snd?1:0,ev:TVEV});if(d===TVSENT)return; /* utan match: ett tomt läge, så att TV:n ser att mobilen är ansluten */
  var code=TV.room;TVBUSY=true;
  tvWrite(code,d).then(function(){TVFAIL=0;TVBUSY=false;if(code===TV.room)TVSENT=d;tvStat("ok");tvSend()},function(e){
   TVBUSY=false;TVFAIL++;
@@ -66,7 +73,10 @@ function tvSend(){
 function tvStat(s){TVS=s;var o=document.getElementById("tvs");if(o){o.textContent=tvStatText();o.className="tvs "+s}}
 function tvStatText(){return TVS==="ok"?T("Connected"):TVS==="err"?T("No connection. Trying again …"):T("Connecting …")}
 function tvClear(code){clearTimeout(TVT);TVSENT=undefined;TVS="";tvWrite(code,null).catch(function(){})}
-addEventListener("online",tvPush);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")tvPush()});
+addEventListener("online",tvPush);
+/* tillbaka i appen: skicka alltid om, en annan flik kan ha skrivit under tiden */
+function tvBack(){if(!TVOK||document.hidden)return;tvSync();TVSENT=undefined;tvPush()}
+document.addEventListener("visibilitychange",tvBack);addEventListener("pageshow",tvBack);addEventListener("focus",tvBack);addEventListener("storage",function(e){if(e.key===TVK&&TVOK)tvSync()});
 /* QR-koden på TV:n öppnar appen med ?tv=<rum>. Frågar alltid först: en länk från någon annan ska inte kunna få ställningen skickad till sig. */
 var TVNEW="";
 function tvLink(){
