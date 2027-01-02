@@ -20,7 +20,7 @@ function trPid(){if(pById(TPID))return TPID;var n=SETUP.names.filter(function(x)
 function trName(){var p=pById(trPid());return p?p.n:T("Player {0}",1)}
 /* ---------- översikten ---------- */
 function trainView(){
- TD=TDONE=null;TPG="train";leave();nav("home");var pid=trPid(),p=pById(pid),h=top2("home",T("Training"));
+ TD=TDONE=null;TPG="train";leave();nav("train");var pid=trPid(),p=pById(pid),h=head(T("Training"));
  h+='<button class="vsr" data-a="drwho">'+av(p,p?p.n:"1","md")+'<span class="ell">'+esc(trName())+'</span><i>'+T("Change")+ICO.next+'</i></button>';
  if(TCUR)h+='<div class="going"><div><b>'+T("Exercise in progress")+'</b><span class="ell">'+esc(drName(TCUR.d))+'</span></div><button class="btn sm" data-a="drresume">'+T("Resume")+'</button><button class="btn sec sm" data-a="drdrop" style="color:var(--red)">'+T("End")+'</button></div>';
  var A=p?adviceFor(pid):[];
@@ -38,7 +38,7 @@ function trendSvg(R,d){
  g+='<path d="'+D.map(function(x,i){return (i?"L":"M")+X(i).toFixed(1)+" "+Y(x.v).toFixed(1)}).join("")+'" fill="none" stroke="#2FB36B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+D.map(function(x,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(x.v).toFixed(1)+'" r="'+(i===D.length-1?5:3)+'" fill="'+(i===D.length-1?"#F5B83D":"#2FB36B")+'"/>'}).join("");
  return '<div class="gbox"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("Results from {0} to {1} over {2} sessions",drVal(d,D[0].v),drVal(d,D[D.length-1].v),D.length))+'">'+g+'</svg><p class="sub">'+(DD.BY[d].lo?T("Each dot is a session. Lower is better."):T("Each dot is a session."))+'</p></div>'}
 function drillView(){
- TDONE=null;leave();nav("home");var d=TD,R=DD.series(TRN,d,trPid()),b=DD.best(R,d),n=R.length,h=top2("train",drName(d))+'<p class="sub drt">'+drText(d)+'</p>';
+ TDONE=null;leave();nav("train");var d=TD,R=DD.series(TRN,d,trPid()),b=DD.best(R,d),n=R.length,h=top2("train",drName(d))+'<p class="sub drt">'+drText(d)+'</p>';
  if(TCUR&&TCUR.d===d)h+='<button class="btn" data-a="drresume">'+T("Resume")+'</button><button class="btn sec" style="margin-top:8px" data-a="drgo">'+T("Start over")+'</button>';
  else h+='<button class="btn" data-a="drgo">'+T("Start")+'</button>';
  if(n){
@@ -72,7 +72,7 @@ function drInput(v){
  if(!s.over){saveTrain(null,true);sessView();return}
  var x={id:TCUR.id,d:TCUR.d,pid:TCUR.pid,t:Date.now(),L:L},old=DD.best(DD.series(TRN,x.d,x.pid),x.d);TCUR=null;TDONE={x:x,s:s,old:old};saveTrain([x]);doneView()}
 function doneView(){
- var x=TDONE.x,d=x.d,s=TDONE.s,o=TDONE.old,rec=!!o&&DD.better(d,s.v,o.v),h;leave();nav("home");enter("done");
+ var x=TDONE.x,d=x.d,s=TDONE.s,o=TDONE.old,rec=!!o&&DD.better(d,s.v,o.v),h;leave();nav("train");enter("done");
  if(rec)snd("leg");
  h=top2("drill2",drName(d))+'<div class="dne'+(rec?" rec":"")+'" role="status"><small>'+(rec?T("New personal record!"):s.out?T("Out on {0}",s.out):T("Done!"))+'</small><b>'+drVal(d,s.v)+'</b><span>'+drUnit(d)+'</span></div><div class="recs"><div><span>'+T("Accuracy")+'<small>'+accText(d,s)+'</small></span><b>'+Math.round(DD.pc(s))+'%</b></div>'+(o?'<div><span>'+T("Previous best")+'</span><b>'+drVal(d,o.v)+'</b></div>':"")+(d==="d100"?'<div><span>'+T("Trebles")+'</span><b>'+(s.by.T||0)+'</b></div>':d==="bull"?'<div><span>Bull</span><b>'+(s.by.D||0)+'</b></div>':"")+'</div>';
  if(DD.BY[d].kind==="hits"&&d!=="bob")h+='<h2>'+T("Hits per target")+'</h2>'+hitGrid(Object.keys(s.by).sort(function(a,b){return hitNo(a)-hitNo(b)}).map(function(k){return {k:k,h:s.by[k][0],d:s.by[k][1]}}));
@@ -81,7 +81,7 @@ function doneView(){
 /* ---------- Ghost Mode ---------- */
 function ghostList(){return DD.ghosts(HIST,trPid(),DT.visits,ST.key)}
 function ghostView(){
- TPG="ghost";leave();nav("home");var L=trPid()?ghostList():[],pid=trPid(),p=pById(pid),B={},h=top2("train","Ghost Mode")+'<p class="sub drt">'+T("Choose a leg that you won. The ghost scores exactly what you scored then, turn by turn. You start.")+'</p>';
+ TPG="ghost";leave();nav("train");var L=trPid()?ghostList():[],pid=trPid(),p=pById(pid),B={},h=top2("train","Ghost Mode")+'<p class="sub drt">'+T("Choose a leg that you won. The ghost scores exactly what you scored then, turn by turn. You start.")+'</p>';
  h+='<button class="vsr" data-a="drwho">'+av(p,p?p.n:"1","md")+'<span class="ell">'+esc(trName())+'</span><i>'+T("Change")+ICO.next+'</i></button>';
  if(!L.length){app.innerHTML=h+'<p class="sub">'+T("No legs to race yet. Win a leg of 301, 501 or 701 under your own name and it appears here. Matches from before version 2.11 have no saved turns.")+'</p>';return}
  L.forEach(function(g){var k=g.start+(g.dbl?"d":"s");if(!B[k]||g.d<B[k].d)B[k]=g});

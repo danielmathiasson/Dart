@@ -4,13 +4,14 @@
 "use strict";
 var KEY="dart-lang",LANGS=[["en","English"],["sv","Svenska"],["de","Deutsch"]],LOC={en:"en-GB",sv:"sv-SE",de:"de-DE"};
 /* engelska som inte är samma som nyckeln */
-var EN={"Wins total": "Wins"};
+var EN={"Wins total": "Wins","Match tab":"Match"};
 /* [svenska, tyska] */
 var D={
  "Play":["Spela","Spielen"],
  "The history could not be loaded. Close the app and open it again.":["Historiken gick inte att läsa in. Stäng appen och öppna den igen.","Der Verlauf konnte nicht geladen werden. Schließe die App und öffne sie erneut."],
  "Players":["Spelare","Spieler"],
  "Stats":["Statistik","Statistik"],
+ "Match tab":["Match","Spiel"],
  "Settings":["Inställningar","Einstellungen"],
  "Turns":["Omgångar", "Aufnahmen"],
  "Appears when you have finished a 301, 501 or 701 match. Older matches have no saved turns.":["Visas när du har spelat klart en match i 301, 501 eller 701. Äldre matcher har inga sparade omgångar.", "Erscheint nach einem beendeten Spiel über 301, 501 oder 701. Ältere Spiele haben keine gespeicherten Aufnahmen."],
@@ -48,7 +49,6 @@ var D={
  "You can also scan the QR code on the TV.":["Du kan också läsa av QR-koden på TV:n.", "Du kannst auch den QR-Code auf dem Fernseher scannen."],
  "Scan with your phone":["Läs av med mobilen", "Mit dem Handy scannen"],
  "Training":["Träning", "Training"],
- "Checkouts":["Utgångar", "Checkouts"],
  "Ghost":["Spöket", "Ghost"],
  "Change":["Byt", "Ändern"],
  "Double practice":["Dubbelträning", "Doppel-Training"],

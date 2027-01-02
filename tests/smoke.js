@@ -34,7 +34,7 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   await p.evaluate(()=>{while(!G.over){const h=DartBot.toss(G,G.bot[1]);DartBot.apply(G,h)}record();save()});const h=(await hist(p)).pop();a.ok(E.replay(h));await p.evaluate(()=>{G=null;save()})});
  await step("turnering, statistik, spelare och inställningar går att öppna",async()=>{
   await p.reload();await enter(p);await act(p,"cup");await act(p,"cnew");for(const x of["Ada","Bo","Cia","Dan"]){await p.fill("#cp",x);await p.press("#cp","Enter")}await act(p,"cstart");await p.waitForSelector(".mr");
-  for(const v of["stats","admin","settings","home"]){await act(p,v);await p.waitForTimeout(60);a.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"för bred: "+v)}});
+  for(const v of["stats","admin","train","home","settings","home"]){await act(p,v);await p.waitForTimeout(60);a.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"för bred: "+v)}});
  await step("offline: startar, spelar, sparar",async()=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>(await caches.keys()).length>0);await p.reload();await c.setOffline(true);await p.reload();await enter(p);
   const k=(await hist(p)).length;await act(p,"game","clock");await act(p,"delall");await act(p,"start-game");for(let i=0;i<21;i++)await act(p,"hit");await p.waitForTimeout(150);await p.reload();await enter(p);a.equal((await hist(p)).length,k+1);await c.setOffline(false)});
@@ -100,7 +100,7 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   await q.reload();await enter(q);a.equal(await q.evaluate(()=>TRN.length),10);a.equal((await hist(q)).length,0);
   const file=await q.evaluate(()=>JSON.stringify({app:"dart",ver:2,t:1,hist:HIST,players:PLAYERS,cups:CUPS,train:TRN.concat({id:"skräp",d:"bob",L:"<b>",t:1})})),z=await open(await ctx());
   for(let i=0;i<2;i++){await z.evaluate(t=>importFile(new File([t],"x.json")),file);await z.waitForTimeout(150)}a.equal(await z.evaluate(()=>TRN.length),10);a.ok(await z.evaluate(()=>TRN.every(x=>x.pid===PLAYERS[0].id)));
-  await act(z,"settings");await act(z,"clearhist");await act(z,"clearyes");a.equal(await z.evaluate(()=>JSON.parse(localStorage.getItem("dart-train")).list.length),0)});
+  await act(z,"clearhist");await act(z,"clearyes");a.equal(await z.evaluate(()=>JSON.parse(localStorage.getItem("dart-train")).list.length),0)});
  await step("Ghost Mode: spöket följer det gamla legget, ångra, revansch, räknas inte i ranking",async()=>{
   const q=await open(await ctx());await q.evaluate(()=>{SETUP.names=["Ada","Bo"];SETUP.start=501;save();newGame()});for(const t of[100,45,180,60,121,45,60,81])await total(q,t);await total(q,40);await act(q,"outn",2);await q.waitForTimeout(100);await act(q,"skipwin");await q.click('#ov [data-a="menu"]');
   await act(q,"train");await act(q,"drghost");await shot(q,"ghost");await q.locator('[data-a="ghgo"]').first().click();a.deepEqual(await q.evaluate(()=>G.names),["Ada","Spöket"]);
