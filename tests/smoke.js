@@ -64,8 +64,13 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   for(const v of["pp","gm"])for(const b of await q.locator('[data-a="'+v+'"]').all())await b.click();a.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await act(q,"vs","pbo");a.ok(/Första nio/.test(await q.textContent(".cmp")))});
  await step("utgångskalkylatorn",async()=>{
-  const q=await open(await ctx());await act(q,"cocalc");for(const d of"121")await act(q,"con",d);await q.waitForSelector(".cor strong");await shot(q,"kalkylator");a.equal(await q.locator(".cob svg svg").count(),3);
+  const q=await open(await ctx());a.equal(await q.locator("[data-a=cocalc]").count(),0);await act(q,"train");await act(q,"cocalc");for(const d of"121")await act(q,"con",d);await q.waitForSelector(".cor strong");await shot(q,"kalkylator");a.equal(await q.locator(".cob svg svg").count(),3);
   await act(q,"coc");for(const d of"169")await act(q,"con",d);a.equal(await q.locator(".cor strong").count(),0);await act(q,"con","4");a.equal(await q.textContent(".cot b"),"4");await act(q,"cok","1");a.equal(await q.textContent(".cor strong"),"D2");await act(q,"codbl","0");a.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await act(q,"home");await shot(q,"start")});
+ await step("andra vägar ut under match",async()=>{
+  const q=await open(await ctx());await act(q,"sheet");await act(q,"start",301);await act(q,"sclose");await q.evaluate(()=>{SETUP.names=["Ada"];save()});await act(q,"start-game");a.equal(await q.locator(".cow").count(),0);
+  await total(q,180);await shot(q,"match-utgang");await act(q,"coways");a.equal(await q.textContent(".cobx .cot b"),"121");a.ok(await q.locator(".cobx .cor>span").count()>0);await shot(q,"match-vagar");await act(q,"cclose");
+  await act(q,"entry","dart");await act(q,"mult",3);await act(q,"dt",20);await act(q,"coways");a.equal(await q.textContent(".cobx .cot b"),"61");a.match(await q.textContent(".cobx p"),/^2 pilar/);await act(q,"cclose");
+  a.equal(await q.evaluate(()=>G.tn.length),1);a.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await q.evaluate(()=>{G=null;save()})});
  await step("delningsbild",async()=>{
   const q=await open(await ctx());await act(q,"sheet");await act(q,"start",501);await act(q,"sclose");await act(q,"start-game");await q.evaluate(()=>{SETUP.names=["Ada","Bo"];SETUP.legs=3;save();newGame()});for(const t of[180,45,180,60,141,60,180,26,141,41,180])await total(q,t);await act(q,"skipwin");await shot(q,"vinst");await act(q,"share");await q.waitForSelector(".shi img");await shot(q,"dela");
   if(process.env.BILDER)require("fs").writeFileSync(path.join(process.env.BILDER,"delningsbild.png"),Buffer.from(await q.evaluate(()=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(SHB)})),"base64"));

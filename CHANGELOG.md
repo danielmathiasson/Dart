@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## 2.13.1 – 2027-01-02
+
+- Tryck på den föreslagna utgången under en match för att se andra vägar, för poängen och pilarna som är kvar.
+- Utgångskalkylatorn finns nu bara under Träning, inte på Match-sidan.
+
 ## 2.13.0 – 2027-01-02
 
 - Träning: Bob's 27, 121 och 170 Checkout, dubblar, tripplar, 100 pilar på 20 och Bullseye, med historik, träffsäkerhet och personliga rekord.

@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.13.0";
+var APPVER="2.13.1";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var IDB=null;try{IDB=window.indexedDB||null}catch(e){}
@@ -50,7 +50,7 @@ function setupView(){
  SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm),t=g?T("Player {0}",i+1):nm;h+='<div class="slot'+(g?" g":"")+'"><button data-a="slot" data-v="'+i+'" aria-label="'+esc(T("{0}, change player",t))+'">'+av(p,g?String(i+1):nm)+'<span class="nm2">'+esc(t)+'</span></button>'+(n>1||!g?'<button class="rm" data-a="del" data-i="'+i+'" aria-label="'+esc(T("Remove {0} from the match",t))+'">'+ICO.x+'</button>':"")+'</div>'});
  if(SETUP.bot)h+='<div class="slot"><button data-a="slot" data-v="bot" aria-label="'+T("{0}, change level",DartBot.name(SETUP.bot))+'">'+botAv()+'<span class="nm2">'+DartBot.name(SETUP.bot)+'</span></button><button class="rm" data-a="delbot" aria-label="'+T("Remove the computer from the match")+'">'+ICO.x+'</button></div>';
  if(tot<8)h+='<div class="slot add"><button data-a="slot" data-v="'+n+'"><span class="av" aria-hidden="true">+</span><span class="nm2">'+T("Add")+'</span></button></div>';
- h+='</div><button class="rule" data-a="cocalc"><span>'+T("Checkout calculator")+'</span><i>'+ICO.next+'</i></button><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
+ h+='</div><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
  leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET&&SHEET.k!=="cup")sheetView()}
 function openSheet(s){SHEET=s;sheetView();ov.firstChild.scrollTop=0}
 function closeSheet(){if(!SHEET)return;SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
@@ -165,7 +165,7 @@ function x01View(){
  var h=topBar(G.start+(G.dbl?" · "+T("double out"):""))+winsLine();
  h+=cards(function(p,i,cur){
   var rem=cur?p.rem-sum:p.rem,co=cur?E.checkout(rem,left,G.dbl):null;
-  return '<div class="big">'+rem+'</div><div class="st">'+legTag(i)+T("Avg {0}",dec(E.avg(G.st[i])))+'<br>'+T("Last")+' '+(p.last==null?"–":p.last)+'</div><div class="co">'+(co?'<span class="vh">'+T("Checkout")+': </span>'+co:"&nbsp;")+'</div>'});
+  return '<div class="big">'+rem+'</div><div class="st">'+legTag(i)+T("Avg {0}",dec(E.avg(G.st[i])))+'<br>'+T("Last")+' '+(p.last==null?"–":p.last)+'</div><div class="co">'+(!co?"&nbsp;":(isBot(i)?'<span>':'<button class="cow" data-a="coways" aria-haspopup="dialog">')+'<span class="vh">'+T("Checkout")+': </span>'+co+(isBot(i)?'</span>':'<span class="vh">, '+T("Other ways")+'</span>'+ICO.next+'</button>'))+'</div>'});
  if(isBot(G.cur)&&!G.over){app.innerHTML=h+botPanel();return}
  h+='<div class="ent">'+[["total",T("Full turn")],["dart",T("Dart by dart")]].map(function(m){return '<button data-a="entry" data-v="'+m[0]+'" aria-pressed="'+(D===(m[0]==="dart"))+'">'+m[1]+'</button>'}).join("")+'</div>';
  if(D){
