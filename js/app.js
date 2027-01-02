@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.12.1";
+var APPVER="2.13.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var IDB=null;try{IDB=window.indexedDB||null}catch(e){}
@@ -48,7 +48,7 @@ function setupView(){
  SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm),t=g?T("Player {0}",i+1):nm;h+='<div class="slot'+(g?" g":"")+'"><button data-a="slot" data-v="'+i+'" aria-label="'+esc(T("{0}, change player",t))+'">'+av(p,g?String(i+1):nm)+'<span class="nm2">'+esc(t)+'</span></button>'+(n>1||!g?'<button class="rm" data-a="del" data-i="'+i+'" aria-label="'+esc(T("Remove {0} from the match",t))+'">'+ICO.x+'</button>':"")+'</div>'});
  if(SETUP.bot)h+='<div class="slot"><button data-a="slot" data-v="bot" aria-label="'+T("{0}, change level",DartBot.name(SETUP.bot))+'">'+botAv()+'<span class="nm2">'+DartBot.name(SETUP.bot)+'</span></button><button class="rm" data-a="delbot" aria-label="'+T("Remove the computer from the match")+'">'+ICO.x+'</button></div>';
  if(tot<8)h+='<div class="slot add"><button data-a="slot" data-v="'+n+'"><span class="av" aria-hidden="true">+</span><span class="nm2">'+T("Add")+'</span></button></div>';
- h+='</div><button class="rule" data-a="cocalc"><span>'+T("Checkout calculator")+'</span><i>'+ICO.next+'</i></button><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
+ h+='</div><div class="row two"><button class="rule" data-a="train"><span>'+T("Training")+'</span><i>'+ICO.next+'</i></button><button class="rule" data-a="cocalc"><span>'+T("Checkouts")+'</span><i>'+ICO.next+'</i></button></div><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
  leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET&&SHEET.k!=="cup")sheetView()}
 function openSheet(s){SHEET=s;sheetView();ov.firstChild.scrollTop=0}
 function closeSheet(){if(!SHEET)return;SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
@@ -79,7 +79,7 @@ function settingsView(){
  h+='<section class="card"><h2>'+T("Language")+'</h2><div class="seg">'+LANGS.map(function(l){return '<button data-a="lang" data-v="'+l[0]+'" lang="'+l[0]+'" aria-pressed="'+(I18N.lang===l[0])+'" style="font-size:16px">'+l[1]+'</button>'}).join("")+'</div></section><section class="card"><h2>'+T("Commentator")+'</h2>'+tgl("voice",SETUP.voice&&CANVOICE,T("Voice calls"),CANVOICE?T("Calls out scores, big hits and winners."):no,!CANVOICE);
  if(SETUP.voice&&CANVOICE)h+='<div class="vl">'+opt(T("Voice"),"vl",SETUP.vl,[["caller",T("Caller")]].concat(LANGS))+'</div>'+(SETUP.vl==="caller"?'<p class="sub note">'+T("Calls the big moments in English. Everyday scores are not read out.")+'</p>':DartVoice.loaded()&&!DartVoice.hasMale(SETUP.vl)?'<p class="sub note">'+T("No male voice for this language on your phone.")+(SETUP.vl==="en"?"":" "+T("Try English."))+'</p>':"")+'<button class="btn sec" style="margin-top:10px;padding:11px;font-size:16px" data-a="vtest">'+T("Listen")+'</button>';
  h+='</section><section class="card"><h2>'+T("Sound and screen")+'</h2>'+tgl("snd",SETUP.snd,T("Sound effects"),T("Darts hitting the board and a fanfare for the winner."))+tgl("wake",SETUP.wake&&CANWAKE,T("Keep screen on"),CANWAKE?T("The screen stays on during a match."):no,!CANWAKE)+'</section>';
- h+=tvCard()+'<section class="card"><h2>'+T("Backup")+'</h2><p class="sub">'+T("Everything is stored on this device only. Save a file to move to a new phone.")+'</p><div class="row"><button class="btn sec" data-a="export">'+T("Save file")+'</button><button class="btn sec" data-a="import">'+T("Load file")+'</button></div>'+(HIST.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">'+T("Clear history")+'</button>':"")+'</section><p class="ver">DartPocket '+APPVER+' · <a href="privacy/#'+I18N.lang+'" style="color:inherit">'+T("Privacy")+'</a></p>';
+ h+=tvCard()+'<section class="card"><h2>'+T("Backup")+'</h2><p class="sub">'+T("Everything is stored on this device only. Save a file to move to a new phone.")+'</p><div class="row"><button class="btn sec" data-a="export">'+T("Save file")+'</button><button class="btn sec" data-a="import">'+T("Load file")+'</button></div>'+(HIST.length||TRN.length?'<button class="btn sec" data-a="clearhist" style="color:var(--red);margin-top:10px">'+T("Clear history")+'</button>':"")+'</section><p class="ver">DartPocket '+APPVER+' · <a href="privacy/#'+I18N.lang+'" style="color:inherit">'+T("Privacy")+'</a></p>';
  leave();nav("settings");app.innerHTML=h}
 function fmtText(f){return f.sets>1?T("Best of {0} sets: first to {1}. Each set: first to {2} legs.",f.sets,E.need(f.sets),E.need(f.legs)):f.legs>1?T("Best of {0} legs: first to {1}.",f.legs,E.need(f.legs)):T("A single leg decides the match.")}
 /* ---------- core ---------- */
@@ -139,10 +139,12 @@ function botSched(){clearTimeout(BT);BT=null;if(!PLAY||!G||G.over||!isBot(G.cur)
 function botStep(){
  BT=null;if(!PLAY||!G||G.over||!isBot(G.cur))return;
  if(!ov.hidden||document.getElementById("fx")||document.visibilityState==="hidden"){BT=setTimeout(botStep,300);return} /* vänta in dialoger och firanden */
+ if(isGhost()){ghostStep();return}
  if(!BP){if((G.type==="x01"?G.tn.length:G.darts)===0)BX=[];BP=DartBot.toss(G,G.bot[G.cur]);BX.push(BP);snd("dart");render();return}
  var h=BP;BP=null;var ev=DartBot.apply(G,h);if(!isBot(G.cur)||ev.ev==="leg"||ev.ev==="set"){BX=[];BFAST=false}
  after(ev,{n:h.n,m:h.m},true)}
 function botPanel(){
+ if(isGhost())return ghostPanel();
  var last=BX[BX.length-1];
  return '<div class="disp ds">'+[0,1,2].map(function(i){var d=BX[i];return '<i class="'+(d?"on":i===BX.length?"nx":"")+'">'+(d?E.dartLab(d):T("Dart {0}",i+1))+'</i>'}).join("")+(G.type==="x01"?'<b>'+BX.reduce(function(a,d){return a+E.dartVal(d)},0)+'</b>':"")+'</div>'
  +'<div class="bb">'+DartBoard.throwsAt(BX,!!BP)+'</div><div class="row okr"><span class="bw">'+esc(G.names[G.cur])+(last&&BP?": "+E.dartLab(last):" "+T("is throwing")+" …")+'</span><button class="btn sec sm" data-a="botfast"'+(BFAST?" disabled":"")+'>'+T("Skip")+'</button></div>'}
@@ -337,6 +339,7 @@ document.addEventListener("click",function(e){
  else if(a==="endyes"){var ct=G&&G.cup&&G.cup.t;ov.hidden=true;G=null;KP="";save();if(ct&&cupById(ct)){leave();openCup(ct)}else setupView()}
  else if(a==="menu"&&cupNow()){CACT.cback()}
  else if(a==="menu"){ov.hidden=true;if(G&&!G.over){setupView()}else{G=null;save();setupView()}}
+ else if(a==="rematch"&&isGhost()){ov.hidden=true;clearFx();ghostGame(G.bot[1].g,G.pid[0])}
  else if(a==="rematch"){ov.hidden=true;clearFx();var w=G.wins,nm=G.names,st=G.start,db=G.dbl,ty=G.type,first=(G.win+1)%nm.length;SETUP.legs=G.fmt.legs;SETUP.sets=G.fmt.sets;
   SETUP.game=ty;SETUP.start=st;SETUP.dbl=db;SETUP.names=nm.filter(function(_,i){return !isBot(i)});SETUP.bot=G.bot?G.bot.filter(Boolean)[0].l:0;newGame(first,w)}
  else if(a==="undo"){undo()}
@@ -347,8 +350,8 @@ document.addEventListener("click",function(e){
  else if(a==="stats"){SF="alla";statsView();scrollTo(0,0)}
  else if(a==="home"){setupView();scrollTo(0,0)}
  else if(a==="sf"){SF=v;statsView()}
- else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">'+T("Clear history?")+'</div><p>'+T("All saved matches and statistics are deleted. The players stay. This cannot be undone.")+'</p><button class="btn dng" data-a="clearyes">'+T("Yes, clear")+'</button><button class="btn sec" data-a="cclose">'+T("Cancel")+'</button></div>'}
- else if(a==="clearyes"){HIST=[];ov.hidden=true;STORE.clear();save();settingsView();toast(T("History cleared"))}
+ else if(a==="clearhist"){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w">'+T("Clear history?")+'</div><p>'+T("All saved matches, training results and statistics are deleted. The players stay. This cannot be undone.")+'</p><button class="btn dng" data-a="clearyes">'+T("Yes, clear")+'</button><button class="btn sec" data-a="cclose">'+T("Cancel")+'</button></div>'}
+ else if(a==="clearyes"){HIST=[];TRN=[];TCUR=null;saveTrain(null,true);ov.hidden=true;STORE.clear();save();settingsView();toast(T("History cleared"))}
   else if(a==="photo"){document.getElementById("pf").click()}
  else if(a==="pclose"){if(PAB)PAB.abort();PH=null;ov.hidden=true}
  else if(a==="puse"){var tt2=PH.d.reduce(function(s,x){return s+segScore(x)},0);if(tt2<=180){KP=tt2?String(tt2):"";if(PAB)PAB.abort();PH=null;ov.hidden=true;render()}}
@@ -373,5 +376,5 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.da
 (function(){var v=document.getElementById("spv");if(v)v.textContent=T("Version {0}",APPVER)})();
 /* utroparen: hämta ropen i förväg och väck ljudet vid första trycket, annars missas det första ropet */
 document.addEventListener("click",function(){if(SETUP.voice&&SETUP.vl==="caller"){DartSound.unlock();DartCaller.load("tv/rost/")}},true);
-load().then(function(){loadPlayers();loadCups();tvLoad();setupView();tvLink()});
+load().then(function(){loadPlayers();loadCups();loadTrain();tvLoad();setupView();tvLink()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

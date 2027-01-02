@@ -57,6 +57,6 @@ function adapt(H){
  H.filter(function(h){return h.w!==null&&h.w!==undefined}).slice(-5).forEach(function(h){adj+=h.w?.04:-.04});
  return {avg:Math.max(18,Math.min(100,base*(1+adj))),known:w>0}}
 function make(level,avg){return {l:level,s:level==="a"?sigmaFor(avg):LEVELS[level].s,avg:Math.round(level==="a"?avg:LEVELS[level].avg)}}
-var api={LEVELS:LEVELS,sigmaFor:sigmaFor,point:point,hitAt:hitAt,aim:aim,aimX01:aimX01,toss:toss,apply:apply,adapt:adapt,make:make,name:function(l){var n=l==="a"?"Shadow":LEVELS[l].n;return root.T?root.T(n):n}};
+var api={LEVELS:LEVELS,sigmaFor:sigmaFor,point:point,hitAt:hitAt,aim:aim,aimX01:aimX01,toss:toss,apply:apply,adapt:adapt,make:make,name:function(l){var n=l==="g"?"Ghost":l==="a"?"Shadow":LEVELS[l].n;return root.T?root.T(n):n}};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DartBot=api;
 })(typeof self!=="undefined"?self:this,typeof require==="function"&&typeof module!=="undefined"?require("./engine.js"):self.Engine);

@@ -16,6 +16,7 @@ Webbapp utan byggsteg och utan externa tjänster. Fungerar offline.
 - `js/app.js` – vyer och knappar
 - `js/turns.js` – statistik ur sparade omgångar (första nio, poäng per omgång, utgångar, perioder)
 - `js/checkout.js` – utgångskalkylatorn. `js/share.js` – delningsbilden. `js/qr.js` – QR-koden på TV-sidan
+- `js/drills.js` – övningarnas regler, träningsråd och Ghost Mode-leg (ren logik). `js/train.js` – träningsvyerna. Sparas i `dart-train`
 - `js/caller.js` – utroparen: vilka färdiga rop som hör till vilken händelse (mobil och TV)
 - `js/tv.js`, `js/tvcfg.js` – TV-läget på mobilen: skickar ställningen till Firebase Realtime Database
 - `tv/` – sidan som visas på TV:n (dartpocket.com/tv). `tv/rost/1–16.mp3` är kommentatorns rop (DartPocket Caller Pack, 31 dec 2026), ordningen står i `js/caller.js`

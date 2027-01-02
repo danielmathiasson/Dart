@@ -88,6 +88,27 @@ const a=require("node:assert/strict"),path=require("path"),{chromium}=require("p
   S.db.rooms[id].t=Date.now()-11*6e4;await v.reload();await v.waitForSelector("#chg");
   await x.evaluate(()=>{SETUP.game="x01";SETUP.names=["Ada","Bo"];newGame();after(E.submitTotal(G,81))});await score(v,220);S.db.rooms[id].t=Date.now()-60*6e4;await v.reload();await score(v,220);S.db.rooms[id].t=Date.now()-130*6e4;await v.reload();await v.waitForSelector("#chg");
   await x.evaluate(()=>{TV.on=false;tvStore();tvClear(TV.room)});await x.waitForTimeout(400)});
+ await step("träning: alla sju övningar, ångra, omladdning mitt i, rekord och säkerhetskopia",async()=>{
+  const q=await open(await ctx()),inp=async L=>{for(const k of L)await act(q,"drin",k)},res=()=>q.textContent(".dne b"),wide=async()=>a.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await act(q,"train");await act(q,"drwho");await q.fill("#tn","Ada");await q.press("#tn","Enter");await shot(q,"traning-tom");await wide();
+  await act(q,"drill","bob");await shot(q,"bob-start");await act(q,"drgo");await inp("12");await shot(q,"bob");await wide();a.ok(/37/.test(await q.textContent(".sv")));await act(q,"drundo");a.ok(/29/.test(await q.textContent(".sv")));
+  await q.reload();await enter(q);await act(q,"train");await act(q,"drresume");a.ok(/29/.test(await q.textContent(".sv")));await inp("00000");a.ok(await q.isVisible(".dne"));a.equal(await res(),"0");
+  await act(q,"drback");await inp("3".repeat(16));a.ok(await q.isVisible(".dne"));a.ok(+(await res())>100);
+  for(const[d,L,v]of[["c121","1023010111","124"],["c170","34506","5,6"],["dbl","1".repeat(21),"33%"],["tre","210".repeat(6),"33%"],["d100","TSMD".repeat(25),"3000"],["bull","DSM".repeat(10),"750"]]){await act(q,"drill2");await act(q,"train");await act(q,"drill",d);await act(q,"drgo");await wide();await inp(L.slice(0,2));await shot(q,"pass-"+d);await inp(L.slice(2));a.equal(await res(),v,d);await wide()}
+  await act(q,"drgo");await inp("D".repeat(30));a.ok(/rekord/.test(await q.textContent(".dne")));await shot(q,"rekord");await act(q,"drill2");await wide();await shot(q,"ovning");
+  await act(q,"train");await act(q,"drill","dbl");for(let i=0;i<2;i++){await act(q,"drgo");await inp(i?"021302113021103120121":"120100311201020310213");await act(q,"drill2")}if(process.env.BILDER)await q.screenshot({path:path.join(process.env.BILDER,"dubblar.png"),fullPage:true});
+  await q.reload();await enter(q);a.equal(await q.evaluate(()=>TRN.length),10);a.equal((await hist(q)).length,0);
+  const file=await q.evaluate(()=>JSON.stringify({app:"dart",ver:2,t:1,hist:HIST,players:PLAYERS,cups:CUPS,train:TRN.concat({id:"skräp",d:"bob",L:"<b>",t:1})})),z=await open(await ctx());
+  for(let i=0;i<2;i++){await z.evaluate(t=>importFile(new File([t],"x.json")),file);await z.waitForTimeout(150)}a.equal(await z.evaluate(()=>TRN.length),10);a.ok(await z.evaluate(()=>TRN.every(x=>x.pid===PLAYERS[0].id)));
+  await act(z,"settings");await act(z,"clearhist");await act(z,"clearyes");a.equal(await z.evaluate(()=>JSON.parse(localStorage.getItem("dart-train")).list.length),0)});
+ await step("Ghost Mode: spöket följer det gamla legget, ångra, revansch, räknas inte i ranking",async()=>{
+  const q=await open(await ctx());await q.evaluate(()=>{SETUP.names=["Ada","Bo"];SETUP.start=501;save();newGame()});for(const t of[100,45,180,60,121,45,60,81])await total(q,t);await total(q,40);await act(q,"outn",2);await q.waitForTimeout(100);await act(q,"skipwin");await q.click('#ov [data-a="menu"]');
+  await act(q,"train");await act(q,"drghost");await shot(q,"ghost");await q.locator('[data-a="ghgo"]').first().click();a.deepEqual(await q.evaluate(()=>G.names),["Ada","Spöket"]);
+  await total(q,60);await q.waitForSelector(".gho");if(process.env.BILDER)await q.screenshot({path:path.join(process.env.BILDER,"ghost-kastar.png")});await q.waitForFunction(()=>G.cur===0&&G.p[1].rem===401);await act(q,"undo");a.deepEqual(await q.evaluate(()=>[G.p[0].rem,G.p[1].rem,G.cur]),[501,501,0]);
+  await total(q,60);await q.waitForFunction(()=>G.p[1].rem===401&&G.cur===0);await q.reload();await enter(q);await act(q,"resume");
+  for(const r of[221,100,40]){await total(q,26);await q.waitForFunction(r=>G.p[1].rem===r&&G.cur===0,r,{timeout:6000})}await total(q,26);await q.waitForFunction(()=>G.over&&G.win===1,null,{timeout:6000});
+  const H=await hist(q);a.equal(H.length,2);a.ok(E.replay(H[1]));a.deepEqual(H[1].pid[1],"bot:g");await act(q,"skipwin");await q.click('#ov [data-a="rematch"]');a.deepEqual(await q.evaluate(()=>[G.names[1],G.p[1].rem,G.cur]),["Spöket",501,0]);
+  await act(q,"menu");await act(q,"stats");await act(q,"player",await q.evaluate(()=>PLAYERS[0].id));a.ok(/Spöket/.test(await q.textContent("#app")));a.equal(await q.evaluate(()=>{const s=ST.compute(HIST,PLAYERS)[PLAYERS[0].id];return s.p+"/"+s.all}),"1/2")});
  await step("ny version: ruta på startsidan, inte under match, och matcherna finns kvar",async()=>{
   const q=await open(await ctx());await act(q,"game","clock");await act(q,"delall");await act(q,"start-game");for(let i=0;i<21;i++)await act(q,"hit");await q.evaluate(()=>navigator.serviceWorker.ready);await q.waitForFunction(()=>!!navigator.serviceWorker.controller);await q.reload();await enter(q);
   a.equal(await q.locator('[data-a="update"]').count(),0);await act(q,"start-game");await act(q,"hit");S.ver="9.9.9";await q.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await q.waitForFunction(()=>UPD);

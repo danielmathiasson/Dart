@@ -1,5 +1,12 @@
 # Ändringslogg
 
+## 2.13.0 – ej publicerad
+
+- Träning: Bob's 27, 121 och 170 Checkout, dubblar, tripplar, 100 pilar på 20 och Bullseye, med historik, träffsäkerhet och personliga rekord.
+- Förslag på övningar utifrån spelarens egen statistik.
+- Ghost Mode: tävla mot ett av sina egna tidigare leg, omgång för omgång.
+- Träningen sparas för sig, påverkar inte matchstatistiken och följer med i säkerhetskopian.
+
 ## 2.12.1 – 2027-01-02
 
 - TV-läget fastnar inte längre på en gammal ställning när appen är öppen i flera flikar.

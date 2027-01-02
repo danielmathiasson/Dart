@@ -4,7 +4,7 @@ function loadPlayers(){var p=STORE.loadPlayers();PLAYERS=p||ST.fromHistory(HIST)
 function savePlayers(){if(!STORE.savePlayers(PLAYERS))toast(T("No space left to save more"))}
 function pById(id){return PLAYERS.filter(function(p){return p.id===id})[0]||null}
 function pName(k,fb){var p=pById(k);return p?p.n:fb||k.slice(2)}
-function hName(m,i){var n=m.names[i],q=m.pid&&m.pid[i];if(ST.isBot(m,i)){q=q.slice(4);return DartBot.name(q==="a"?q:+q)}return q?pName(q,n):gName(n)}
+function hName(m,i){var n=m.names[i],q=m.pid&&m.pid[i];if(ST.isBot(m,i)){q=q.slice(4);return DartBot.name(q==="a"||q==="g"?q:+q)}return q?pName(q,n):gName(n)}
 /* "Spelare 1", "Player 1" och "Spieler 1" är samma sorts tillfälliga namn: visa det på appens språk */
 function gName(n){var k=/^(?:spelare|player|spieler) (\d+)$/i.exec(String(n).trim());return k?T("Player {0}",k[1]):n}
 function av(p,n,cls){return '<span class="av '+(cls||"")+'" aria-hidden="true">'+(p&&p.img?'<img alt="" src="'+esc(p.img)+'">':esc((n||"?").trim().split(/\s+/).slice(0,2).map(function(w){return w[0]}).join("").toUpperCase()))+'</span>'}
@@ -58,8 +58,8 @@ function playerView(){
   if(R.length)h+='<h2>'+T("Personal records")+'</h2><div class="recs">'+R.map(function(r){return '<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join("")+'</div>';
   var O=ST.opponents(HIST,PK);
   if(O.length)h+='<h2>'+T("Head to head")+'</h2>'+O.map(function(o){var nm=S[o.k].n;return '<button class="vsr" data-a="vs" data-v="'+esc(o.k)+'">'+av(pById(o.k),nm)+'<span class="ell">'+esc(nm)+'</span><b>'+o.r.w.join("–")+'</b><i class="'+(o.r.w[0]>o.r.w[1]?"up":o.r.w[0]<o.r.w[1]?"dn2":"")+'">'+(o.r.w[0]>o.r.w[1]?T("Leading"):o.r.w[0]<o.r.w[1]?T("Trailing"):T("Level"))+'</i></button>'}).join("");
-  var VB=["1","2","3","4","5","a"].filter(function(k){return s.vb[k]});
-  if(VB.length)h+='<h2>'+T("Against the computer")+'</h2><div class="recs">'+VB.map(function(k){return '<div><span>'+DartBot.name(k==="a"?k:+k)+(k==="a"?" ("+T("adaptive")+")":"")+'</span><b>'+s.vb[k].join("–")+'</b></div>'}).join("")+'</div>';
+  var VB=["1","2","3","4","5","a","g"].filter(function(k){return s.vb[k]});
+  if(VB.length)h+='<h2>'+T("Against the computer")+'</h2><div class="recs">'+VB.map(function(k){return '<div><span>'+DartBot.name(k==="a"||k==="g"?k:+k)+(k==="a"?" ("+T("adaptive")+")":"")+'</span><b>'+s.vb[k].join("–")+'</b></div>'}).join("")+'</div>';
   h+='<h2>'+T("Recent matches")+'</h2>'+HIST.filter(function(m){return m.names.some(function(_,i){return ST.key(m,i)===PK})}).slice(-10).reverse().map(matchCard).join("")}
  app.innerHTML=h}
 /* Graf: punkter = matcher, linje = rullande snitt över fem matcher (eller rakt genom punkterna när de är få). */
@@ -141,12 +141,12 @@ function useCrop(){
 /* ---------- säkerhetskopia ---------- */
 function exportFile(){
  if(typeof claude!=="undefined"){toast(T("Saving a file only works in the real app"));return}
- var d=new Date(),name="dartpocket-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".json",b=new Blob([JSON.stringify({app:"dart",ver:2,t:Date.now(),hist:HIST,players:PLAYERS,cups:CUPS})],{type:"application/json"});
+ var d=new Date(),name="dartpocket-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".json",b=new Blob([JSON.stringify({app:"dart",ver:2,t:Date.now(),hist:HIST,players:PLAYERS,cups:CUPS,train:TRN})],{type:"application/json"});
  function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},5000)}
  try{var f=new File([b],name,{type:"application/json"});if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e.name!=="AbortError")dl()});return}}catch(e){}
  dl()}
 function importFile(file){
- file.text().then(function(t){var d=JSON.parse(t),r=ST.merge(HIST,PLAYERS,d);if(!r)throw 0;var nc=CUPS.length;(Array.isArray(d.cups)?d.cups:[]).forEach(function(c){if(CU.valid(c)&&!cupById(c.id))CUPS.push(c)});saveCups();savePlayers();save();settingsView();nc=CUPS.length-nc;toast(r.matches||r.players||nc?T("Added: {0} matches, {1} players, {2} tournaments",r.matches,r.players,nc):T("Everything in the file was already here"))}).catch(function(){toast(T("This file is not a DartPocket backup"))})}
+ file.text().then(function(t){var d=JSON.parse(t),r=ST.merge(HIST,PLAYERS,d);if(!r)throw 0;var nc=CUPS.length;(Array.isArray(d.cups)?d.cups:[]).forEach(function(c){if(CU.valid(c)&&!cupById(c.id))CUPS.push(c)});saveCups();savePlayers();save();var tn=TRN.length;saveTrain((Array.isArray(d.train)?d.train:[]).filter(DD.valid).map(function(x){return {id:x.id,d:x.d,pid:r.map[x.pid]||null,t:x.t,L:x.L}}));tn=TRN.length-tn;settingsView();nc=CUPS.length-nc;toast(r.matches||r.players||nc||tn?T("Added: {0} matches, {1} players, {2} tournaments, {3} training sessions",r.matches,r.players,nc,tn):T("Everything in the file was already here"))}).catch(function(){toast(T("This file is not a DartPocket backup"))})}
 /* ---------- knappar ---------- */
 var PACT={
  sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
@@ -154,8 +154,8 @@ var PACT={
  newplayer:function(){nameBox(T("New player"),"","addplayer")},addplayer:function(){saveName(true)},rename:function(){nameBox(T("Rename"),pById(EK).n,"savename")},savename:function(){saveName(false)},
  admin:function(){adminView();scrollTo(0,0)},edit:function(v){EK=v;editView();scrollTo(0,0)},nophoto:function(){delete pById(EK).img;savePlayers();editView()},
  photo1:function(){document.getElementById("af").click()},
- delplayer:function(){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">'+esc(T("Delete {0}?",pById(EK).n))+'</div><p>'+T("The profile and picture are deleted. The matches stay in the history.")+'</p><button class="btn dng" data-a="delyes">'+T("Yes, delete")+'</button><button class="btn sec" data-a="cclose">'+T("Cancel")+'</button></div>'},
- delyes:function(){var p=pById(EK);ST.unlink(HIST,p);PLAYERS=PLAYERS.filter(function(x){return x!==p});if(G&&G.pid)G.pid=G.pid.map(function(x){return x===p.id?null:x});ov.hidden=true;savePlayers();save();adminView();scrollTo(0,0)},
+ delplayer:function(){ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:28px">'+esc(T("Delete {0}?",pById(EK).n))+'</div><p>'+T("The profile, picture and training results are deleted. The matches stay in the history.")+'</p><button class="btn dng" data-a="delyes">'+T("Yes, delete")+'</button><button class="btn sec" data-a="cclose">'+T("Cancel")+'</button></div>'},
+ delyes:function(){var p=pById(EK);ST.unlink(HIST,p);PLAYERS=PLAYERS.filter(function(x){return x!==p});if(G&&G.pid)G.pid=G.pid.map(function(x){return x===p.id?null:x});ov.hidden=true;TRN=TRN.filter(function(x){return x.pid!==p.id});if(TCUR&&TCUR.pid===p.id)TCUR=null;saveTrain(null,true);savePlayers();save();adminView();scrollTo(0,0)},
  cropok:useCrop,cropno:closeCrop,
  "export":exportFile,"import":function(){document.getElementById("bf").click()}};
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b&&PACT.hasOwnProperty(b.dataset.a))PACT[b.dataset.a](b.dataset.v)});

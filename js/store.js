@@ -10,7 +10,7 @@
      utom när användaren rensar historiken, för då ska allt vara borta. */
 (function(root){
 "use strict";
-var KEY="dart-v1",BACKUP="dart-v1-backup",GKEY="dart-v2",PKEY="dart-players",CKEY="dart-cups",VER=2,DBN="dartpocket",WAIT=4000;
+var KEY="dart-v1",BACKUP="dart-v1-backup",GKEY="dart-v2",PKEY="dart-players",CKEY="dart-cups",TKEY="dart-train",VER=2,DBN="dartpocket",WAIT=4000;
 function byTime(a,b){return a.t-b.t}
 /* de allra äldsta matcherna kan sakna id eller dela id: ge dem ett som blir likadant varje gång */
 function ids(H){var s={};return H.filter(function(h){return h&&typeof h==="object"&&Array.isArray(h.names)}).map(function(h,i){if(typeof h.id!=="string"||!h.id||h.id==="*"||s[h.id])h.id="l"+(h.t||0)+"-"+i;s[h.id]=1;return h})}
@@ -72,6 +72,9 @@ function make(ls,E,idb){
     /* spelarna (med bilder) ligger för sig, så att de inte skrivs om vid varje kast */
     loadPlayers:function(){try{var r=ls.getItem(PKEY),p=r?JSON.parse(r):null;return p&&Array.isArray(p.list)?p.list.filter(function(x){return x&&x.id&&x.n}):null}catch(e){return null}},
     loadCups:function(){try{var r=ls.getItem(CKEY),p=r?JSON.parse(r):null;return p&&Array.isArray(p.list)?p.list:null}catch(e){return null}},
+    /* träningen ligger för sig: {list: avslutade pass, cur: pågående, pid: vem som tränar} */
+    loadTrain:function(){var o={list:[],cur:null,pid:null};try{var s=JSON.parse(ls.getItem(TKEY));if(s&&Array.isArray(s.list))o={list:s.list,cur:s.cur||null,pid:s.pid||null}}catch(e){}return o},
+    saveTrain:function(o){return set(TKEY,JSON.stringify({ver:1,list:o.list,cur:o.cur,pid:o.pid}))},
     saveCups:function(l){return set(CKEY,JSON.stringify({ver:1,list:l}))},
     savePlayers:function(l){return set(PKEY,JSON.stringify({ver:1,list:l}))},
     /* ger {setup, game, hist, lost}. lost = historiken är flyttad men gick inte att läsa just nu */
