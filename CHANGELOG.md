@@ -1,6 +1,6 @@
 # Ändringslogg
 
-## 2.12.0 – ej publicerad
+## 2.12.0 – 2027-01-02
 
 - Spelarstatistik för 7 dagar, 30 dagar, 1 år eller allt, med jämförelse mot perioden innan.
 - Nytt ur sparade omgångar: snitt på första nio pilarna, poäng per omgång och hur ofta en möjlig utgång togs. Räknas bara på matcher från 2.11 och framåt.
