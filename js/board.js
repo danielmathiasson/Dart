@@ -41,6 +41,8 @@ function scene(h,darts){
 var MM=[0,6.35,15.9,99,107,162,170,205],DR=[0,8,18,52,58,86,92,111];
 function rad(r){for(var i=1;i<MM.length;i++)if(r<=MM[i])return DR[i-1]+(DR[i]-DR[i-1])*(r-MM[i-1])/(MM[i]-MM[i-1]);return 111}
 function throwsAt(P,flying){return wrap("-14 -14 228 228",face(null,true)+P.map(function(p,i){var r=Math.sqrt(p.x*p.x+p.y*p.y)||1,k=rad(r)/r;return put((100+p.x*k).toFixed(1),(100+p.y*k).toFixed(1),i,{s:.95,still:!(flying&&i===P.length-1)})}).join(""),T("Board with {0} darts",P.length))}
+/* tavlan med en pil i vart och ett av fälten, t.ex. ["T20","S19","D12"] */
+function aims(L){var n={};return wrap("-14 -14 228 228",face(null,true)+L.map(function(l,i){var m=/^([SDT])(\d+)$/.exec(l),p=spot(m?{n:+m[2],m:"_SDT".indexOf(m[1])}:{n:25,m:l==="Bull"?2:1}),k=n[l]=(n[l]||0)+1;return put((p[0]+(k-1)*5).toFixed(1),(p[1]+(k-1)*1.5).toFixed(1),i,{s:1.7,still:true})}).join(""))}
 var S='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">',ICON={
  back:S+'<path d="M15 5l-7 7 7 7"/></svg>',undo:S+'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',x:S+'<path d="M6 6l12 12M18 6L6 18"/></svg>',
  del:S+'<path d="M8 5h12v14H8l-6-7z"/><path d="M11 9.5l5 5M16 9.5l-5 5"/></svg>',calc:S+'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>',
@@ -48,5 +50,5 @@ var S='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">',ICON={
 /* cricketmarkeringar: 0–3 träffar */
 function mark(m){return m?'<svg class="mk" viewBox="0 0 24 24" aria-label="'+(m>2?T("Closed"):T("{0} of 3",m))+'"><path d="M6.5 17.5l11-11'+(m>1?"M6.5 6.5l11 11":"")+'"/>'+(m>2?'<circle cx="12" cy="12" r="10"/>':"")+'</svg>':'<span class="mk0" aria-label="'+T("No hits")+'"></span>'}
 var CUP='<svg viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#b87408"/><stop offset=".3" stop-color="#ffe59a"/><stop offset=".6" stop-color="#F5B83D"/><stop offset="1" stop-color="#9a5d04"/></linearGradient></defs><path d="M30 20H12c-3 26 8 40 26 42M90 20h18c3 26-8 40-26 42" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/><path d="M26 8h68c0 42-9 68-34 72C35 76 26 50 26 8Z" fill="url(#cg)" stroke="#5e3a02" stroke-width="2"/><path d="M54 78h12l3 20H51Z" fill="url(#cg)"/><rect x="36" y="98" width="48" height="10" rx="3" fill="url(#cg)"/><rect x="30" y="107" width="60" height="18" rx="4" fill="#17221D" stroke="#F5B83D" stroke-width="2"/><circle cx="60" cy="38" r="17" fill="#E5484D"/><circle cx="60" cy="38" r="12" fill="#F2F6F3"/><circle cx="60" cy="38" r="7" fill="#2FB36B"/><circle cx="60" cy="38" r="3" fill="#E5484D"/></svg>';
-root.DartBoard={CUP:CUP,face:face,dart:dart,put:put,scene:scene,throwsAt:throwsAt,ICON:ICON,mark:mark};
+root.DartBoard={CUP:CUP,face:face,dart:dart,put:put,scene:scene,throwsAt:throwsAt,aims:aims,ICON:ICON,mark:mark};
 })(self);

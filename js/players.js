@@ -1,5 +1,5 @@
 /* Dart – vyer för spelare och statistik. Använder hjälpfunktioner och tillstånd från app.js. */
-var ST=window.DartStats,PLAYERS=[],SORT="elo",PK=null,VK=null,GM="a",GI=-1,EK=null;
+var ST=window.DartStats,PLAYERS=[],SORT="elo",PK=null,VK=null,GM="a",GI=-1,EK=null,PP="all",DT=window.DartTurns;
 function loadPlayers(){var p=STORE.loadPlayers();PLAYERS=p||ST.fromHistory(HIST);if(!p&&PLAYERS.length){savePlayers();save()}}
 function savePlayers(){if(!STORE.savePlayers(PLAYERS))toast(T("No space left to save more"))}
 function pById(id){return PLAYERS.filter(function(p){return p.id===id})[0]||null}
@@ -33,15 +33,27 @@ function statsView(){
  if(L.length)h+='<h2>'+T("History")+'</h2>'+L.slice().reverse().slice(0,50).map(matchCard).join("");
  app.innerHTML=h}
 function tile(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'}
+/* spelarens siffror för den valda perioden */
+function pStats(){var q=DT.period(HIST,PP,Date.now()),s=ST.compute(q.cur,PLAYERS)[PK],d=DT.deep(q.cur,PK);if(s)s.ser.forEach(function(x){x.f=d.by[x.id]===undefined?null:d.by[x.id]});return {s:s,d:d,was:q.prev?ST.avg(ST.compute(q.prev,PLAYERS)[PK]):null}}
+function diffText(q){var a=ST.avg(q.s),d;if(a===null||q.was===null)return "";d=Math.round(a*10)/10-Math.round(q.was*10)/10;
+ return '<p class="sub note">'+(Math.abs(d)<.05?T("Same average as the period before."):T(d>0?"Average {0} higher than the period before.":"Average {0} lower than the period before.",dec(Math.abs(d))))+'</p>'}
+function turnCards(d){
+ if(!d.m)return '<h2>'+T("Turns")+'</h2><p class="sub">'+T("Appears when you have finished a 301, 501 or 701 match. Older matches have no saved turns.")+'</p>';
+ var B=DT.BUCK,mx=Math.max.apply(null,d.dist),h='<h2>'+T("Score per turn")+'</h2><div class="dst">'+d.dist.map(function(c,i){var p=Math.round(c/d.n*100);return '<div><span>'+B[i]+(i<5?"–"+(B[i+1]-1):"")+'</span><i><u style="width:'+(c?Math.max(1.5,c/mx*100):0).toFixed(1)+'%"></u></i><b>'+c+'</b><small>'+(c&&!p?"<1":p)+'%</small></div>'}).reverse().join("")+'</div>';
+ var O=[["d",T("Double out")],["s",T("Straight out")]].filter(function(x){return d.out[x[0]][1]});
+ if(O.length)h+='<h2>'+T("Checkouts taken")+'</h2><div class="recs">'+O.map(function(x){var o=d.out[x[0]];return '<div><span>'+x[1]+'<small>'+T("{0} of {1} turns",o[0],o[1])+'</small></span><b>'+Math.round(o[0]/o[1]*100)+'%</b></div>'}).join("")+'</div><p class="sub note">'+T("Turns that started on a score you could finish, and how often you did.")+'</p>';
+ return h+'<p class="sub note">'+(d.m===1?T("Based on 1 match with saved turns."):T("Based on {0} matches with saved turns.",d.m))+'</p>'}
 function playerView(){
  VK=null;var p=pById(PK),S=ST.compute(HIST,PLAYERS),s=S[PK];if(!p&&!s)return statsView();
  var n=p?p.n:gName(s.n),h=top2("tostats",T("Player"));
  h+='<div class="ph1">'+av(p,n,"xl")+'<div><strong>'+esc(n)+'</strong>'+(s&&s.p?'<span>'+T("Ranking")+' '+Math.round(s.elo)+'</span>':"")+'</div></div>';
  if(!s)h+='<p class="sub">'+T("No finished matches yet.")+'</p>';
  else{
-  h+='<div class="tiles">'+tile(s.all,T("Matches"))+tile(pct(s),T("Win rate"))+tile(dec(ST.avg(s)),T("Average"))+tile(s.co||"–",T("Highest checkout"))+tile(s.n180,"180")+tile(s.n140,"140+")+tile(s.n100,"100+")+tile(s.w,T("Wins total"))+tile(s.maxrun,T("Wins in a row"))+'</div>';
-  if(s.all>s.p)h+='<p class="sub note">'+T("Solo matches and matches against the computer count towards averages and records, but not wins or ranking.")+'</p>';
-  h+='<h2>'+T("Progress")+'</h2>'+segs("gm",GM,[["a",T("Average")],["w",T("Win %")]])+'<div id="gr">'+graph(s)+'</div>';
+  var Q=pStats(),c=Q.s,f9=Q.d.f9;h+=segs("pp",PP,[["w",T("7 days")],["m",T("30 days")],["y",T("1 year")],["all",T("All")]]);
+  if(!c)h+='<p class="sub">'+T("No matches in this period.")+'</p>';
+  else h+='<div class="tiles">'+tile(c.all,T("Matches"))+tile(c.w,T("Wins total"))+tile(pct(c),T("Win rate"))+tile(dec(ST.avg(c)),T("Average"))+tile(dec(f9),T("First nine"))+tile(c.co||"–",T("Highest checkout"))+tile(c.n180,"180")+tile(c.n140,"140+")+tile(c.n100,"100+")+'</div>'+diffText(Q);
+  if(c&&c.all>c.p)h+='<p class="sub note">'+T("Solo matches and matches against the computer count towards averages and records, but not wins or ranking.")+'</p>';
+  if(c)h+='<h2>'+T("Progress")+'</h2>'+segs("gm",GM,[["a",T("Average")],["f",T("First nine")],["w",T("Win %")]])+'<div id="gr">'+graph(c)+'</div>'+turnCards(Q.d);
   var R=[];if(s.best!==null)R.push([T("Best match average"),dec(s.best)]);if(s.co)R.push([T("Highest checkout"),s.co]);[301,501,701].forEach(function(x){if(s.bl[x])R.push([T("Fastest leg in {0}",x),T("{0} darts",s.bl[x])])});if(s.m180)R.push([T("Most 180s in a match"),s.m180]);if(s.maxrun>1)R.push([T("Longest winning streak"),T("{0} matches",s.maxrun)]);if(s.mpr!==null)R.push([T("Best Cricket match"),T("{0} marks per turn",dec(s.mpr))]);
   if(R.length)h+='<h2>'+T("Personal records")+'</h2><div class="recs">'+R.map(function(r){return '<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'}).join("")+'</div>';
   var O=ST.opponents(HIST,PK);
@@ -52,9 +64,9 @@ function playerView(){
  app.innerHTML=h}
 /* Graf: punkter = matcher, linje = rullande snitt över fem matcher (eller rakt genom punkterna när de är få). */
 function graph(s){
- var D=s.ser.map(function(x){return {t:x.t,v:GM==="a"?x.a:x.wp}}).filter(function(x){return x.v!==null}),all=D.length;
- if(all<2)return '<p class="sub">'+T(GM==="a"?"The chart appears after two matches of 301, 501 or 701.":"The chart appears after two matches.")+'</p>';
- var roll=GM==="a"&&all>=6;D.forEach(function(d,i){var q=D.slice(Math.max(0,i-4),i+1);d.r=roll?q.reduce(function(a,x){return a+x.v},0)/q.length:d.v});
+ var D=s.ser.map(function(x){return {t:x.t,v:GM==="a"?x.a:GM==="f"?x.f:x.wp}}).filter(function(x){return x.v!==null}),all=D.length;
+ if(all<2)return '<p class="sub">'+T(GM==="a"?"The chart appears after two matches of 301, 501 or 701.":GM==="f"?"The chart appears after two matches with saved turns.":"The chart appears after two matches.")+'</p>';
+ var roll=GM!=="w"&&all>=6;D.forEach(function(d,i){var q=D.slice(Math.max(0,i-4),i+1);d.r=roll?q.reduce(function(a,x){return a+x.v},0)/q.length:d.v});
  D=D.slice(-30);var W=340,H=172,l=30,r=12,t=10,b=22,vs=D.map(function(d){return d.v}),step=GM==="w"?25:10,lo=GM==="w"?0:Math.floor(Math.min.apply(null,vs)/step)*step,hi=GM==="w"?100:Math.max(lo+step,Math.ceil(Math.max.apply(null,vs)/step)*step);
  while((hi-lo)/step>5)step*=2;hi=lo+Math.ceil((hi-lo)/step)*step;
  var X=function(i){return l+(W-l-r)*(D.length===1?.5:i/(D.length-1))},Y=function(v){return t+(H-t-b)*(1-(v-lo)/(hi-lo))},g="",i,sel=GI>=0&&GI<D.length?GI:D.length-1;
@@ -65,13 +77,13 @@ function graph(s){
  g+='<path d="'+D.map(function(d,j){return (j?"L":"M")+X(j).toFixed(1)+" "+Y(d.r).toFixed(1)}).join("")+'" fill="none" stroke="#2FB36B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(sel)+'" cy="'+Y(D[sel].v)+'" r="5" fill="#F5B83D" stroke="#17221D" stroke-width="2"/>';
  var w=(W-l-r)/(D.length-1);D.forEach(function(d,j){g+='<rect data-a="gp" data-v="'+j+'" x="'+(X(j)-w/2)+'" y="0" width="'+w+'" height="'+H+'" fill="transparent"/>'});
  var u=GM==="w"?"%":"",f=function(x){return GM==="w"?Math.round(x):dec(x)};
- return '<div class="gbox"><div class="gtip"><b>'+f(D[sel].v)+u+'</b> '+dt(D[sel].t,true)+(roll?' · '+T("last five: {0}",dec(D[sel].r)):"")+'</div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+T(GM==="a"?"Average per match from {0} to {1} over {2} matches":"Win rate from {0} to {1} over {2} matches",f(D[0].v)+u,f(D[D.length-1].v)+u,D.length)+'">'+g+'</svg><p class="sub">'+(GM==="w"?T("Win rate after each match."):roll?T("Dots are matches, the line is the average of the last five."):T("Three-dart average in each match."))+(all>30?" "+T("Showing the last 30."):"")+'</p></div>'}
+ return '<div class="gbox"><div class="gtip"><b>'+f(D[sel].v)+u+'</b> '+dt(D[sel].t,true)+(roll?' · '+T("last five: {0}",dec(D[sel].r)):"")+'</div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+T(GM!=="w"?"Average per match from {0} to {1} over {2} matches":"Win rate from {0} to {1} over {2} matches",f(D[0].v)+u,f(D[D.length-1].v)+u,D.length)+'">'+g+'</svg><p class="sub">'+(GM==="w"?T("Win rate after each match."):roll?T("Dots are matches, the line is the average of the last five."):T(GM==="f"?"Average of the first nine darts in each leg.":"Three-dart average in each match."))+(all>30?" "+T("Showing the last 30."):"")+'</p></div>'}
 function vsView(){
  var S=ST.compute(HIST,PLAYERS),r=ST.versus(HIST,PK,VK),A=S[PK],B=S[VK],tot=r.w[0]+r.w[1];if(!A||!B||!tot)return playerView();
- var row=function(l,a,b,x,y){return '<tr><td class="'+(x>y?"win":"")+'">'+a+'</td><th>'+l+'</th><td class="'+(y>x?"win":"")+'">'+b+'</td></tr>'},a=ST.avg(r.st[0]),b=ST.avg(r.st[1]),q=r.st;
+ var row=function(l,a,b,x,y){return '<tr><td class="'+(x>y?"win":"")+'">'+a+'</td><th>'+l+'</th><td class="'+(y>x?"win":"")+'">'+b+'</td></tr>'},a=ST.avg(r.st[0]),b=ST.avg(r.st[1]),q=r.st,fa=DT.deep(r.m,PK).f9,fb=DT.deep(r.m,VK).f9;
  var h=top2("toplayer",T("Head to head"))+'<div class="duel"><div>'+av(pById(PK),A.n,"xl")+'<strong class="ell">'+esc(A.n)+'</strong></div><b>'+r.w.join("–")+'</b><div>'+av(pById(VK),B.n,"xl")+'<strong class="ell">'+esc(B.n)+'</strong></div></div>';
  h+='<div class="split" aria-hidden="true"><i style="flex:'+r.w[0]+'"></i><i style="flex:'+r.w[1]+'"></i></div><table class="cmp">'+row(T("Wins total"),r.w[0],r.w[1],r.w[0],r.w[1]);
- if(a!==null||b!==null)h+=row(T("Average"),dec(a),dec(b),a||0,b||0)+row(T("Highest checkout"),q[0].co||"–",q[1].co||"–",q[0].co,q[1].co)+row("180",q[0].n180,q[1].n180,q[0].n180,q[1].n180)+row("140+",q[0].n140,q[1].n140,q[0].n140,q[1].n140)+row("100+",q[0].n100,q[1].n100,q[0].n100,q[1].n100);
+ if(a!==null||b!==null)h+=row(T("Average"),dec(a),dec(b),a||0,b||0)+(fa!==null&&fb!==null?row(T("First nine"),dec(fa),dec(fb),fa,fb):"")+row(T("Highest checkout"),q[0].co||"–",q[1].co||"–",q[0].co,q[1].co)+row("180",q[0].n180,q[1].n180,q[0].n180,q[1].n180)+row("140+",q[0].n140,q[1].n140,q[0].n140,q[1].n140)+row("100+",q[0].n100,q[1].n100,q[0].n100,q[1].n100);
  h+=row(T("Ranking"),Math.round(A.elo),Math.round(B.elo),Math.round(A.elo),Math.round(B.elo))+'</table><p class="sub note">'+T("Everything except ranking covers only their matches against each other.")+'</p><h2>'+T("Meetings")+'</h2>'+r.m.slice(0,20).map(matchCard).join("");
  app.innerHTML=h}
 /* ---------- hantera spelare: egen sida, skild från statistiken ---------- */
@@ -138,7 +150,7 @@ function importFile(file){
 /* ---------- knappar ---------- */
 var PACT={
  sort:function(v){SORT=v;statsView()},player:function(v){PK=v;GI=-1;playerView();scrollTo(0,0)},tostats:function(){statsView();scrollTo(0,0)},toplayer:function(){playerView();scrollTo(0,0)},
- vs:function(v){VK=v;vsView();scrollTo(0,0)},gm:function(v){GM=v;GI=-1;playerView()},gp:function(v){GI=+v;document.getElementById("gr").innerHTML=graph(ST.compute(HIST,PLAYERS)[PK])},
+ vs:function(v){VK=v;vsView();scrollTo(0,0)},gm:function(v){GM=v;GI=-1;playerView()},gp:function(v){GI=+v;document.getElementById("gr").innerHTML=graph(pStats().s)},pp:function(v){PP=v;GI=-1;playerView()},
  newplayer:function(){nameBox(T("New player"),"","addplayer")},addplayer:function(){saveName(true)},rename:function(){nameBox(T("Rename"),pById(EK).n,"savename")},savename:function(){saveName(false)},
  admin:function(){adminView();scrollTo(0,0)},edit:function(v){EK=v;editView();scrollTo(0,0)},nophoto:function(){delete pById(EK).img;savePlayers();editView()},
  photo1:function(){document.getElementById("af").click()},

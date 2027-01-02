@@ -57,7 +57,7 @@ function tvPair(n){
   function(e){TVPB=false;if(e&&e.st===401)TVTOK=null;TVPT=setTimeout(function(){tvPair(n+1)},e&&e.st===401&&n<3?100:Math.min(30000,2000*Math.pow(2,Math.min(n,4))))})}
 function tvUnpair(){var c=TVC6;TVC6="";if(c)tvPut("codes/"+c,null).catch(function(){})}
 function tvSend(){
- if(!TV.on||TVBUSY)return;var s=tvState(),d=s?JSON.stringify(s):null;if(d===TVSENT)return;
+ if(!TV.on||TVBUSY)return;var d=JSON.stringify(tvState()||{v:1,l:I18N.lang,q:TV.snd?1:0,ev:TVEV});if(d===TVSENT)return; /* utan match: ett tomt läge, så att TV:n ser att mobilen är ansluten */
  var code=TV.room;TVBUSY=true;
  tvWrite(code,d).then(function(){TVFAIL=0;TVBUSY=false;if(code===TV.room)TVSENT=d;tvStat("ok");tvSend()},function(e){
   TVBUSY=false;TVFAIL++;
@@ -67,9 +67,17 @@ function tvStat(s){TVS=s;var o=document.getElementById("tvs");if(o){o.textConten
 function tvStatText(){return TVS==="ok"?T("Connected"):TVS==="err"?T("No connection. Trying again …"):T("Connecting …")}
 function tvClear(code){clearTimeout(TVT);TVSENT=undefined;TVS="";tvWrite(code,null).catch(function(){})}
 addEventListener("online",tvPush);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")tvPush()});
+/* QR-koden på TV:n öppnar appen med ?tv=<rum>. Frågar alltid först: en länk från någon annan ska inte kunna få ställningen skickad till sig. */
+var TVNEW="";
+function tvLink(){
+ var m=/[?&]tv=([A-Za-z0-9]{24})(?:&|$)/.exec(location.search);if(!m||!TVOK)return;TVNEW=m[1];try{history.replaceState(null,"",location.pathname)}catch(e){}
+ if(TV.on&&TV.room===TVNEW){tvPush();return}
+ var own=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone&&!HIST.length;
+ ov.hidden=false;ov.innerHTML='<div class="box"><div class="w" style="font-size:30px">'+T("Show the score on this TV?")+'</div><p>'+T("Player names and scores are sent through Google Firebase while this is on.")+'</p>'+(own?'<p>'+T("Do you use DartPocket from the home screen? Open it there and enter the code instead.")+'</p>':"")+'<button class="btn" data-a="tvgo">'+T("Connect")+'</button><button class="btn sec" data-a="cclose">'+T("Cancel")+'</button></div>'}
+document.addEventListener("click",function(e){if(!TVNEW||!e.target.closest("[data-a=tvgo]"))return;var o=TV.on?TV.room:"";TV.room=TVNEW;TVNEW="";TV.on=true;tvStore();tvUnpair();if(o)tvClear(o);TVSENT=undefined;TVS="";ov.hidden=true;tvPush();toast(T("Connected to the TV"))});
 /* ---------- inställningar ---------- */
 function tvCard(){
  if(!TVOK)return "";if(TV.on)setTimeout(tvPair,0);
- return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+tvCodeText()+'</strong><p>'+T("The code works for ten minutes. The TV then stays connected by itself.")+'</p><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+tgl("tvvo",TV.vo,T("Commentator on the TV"),T("Calls the big moments in English from the TV speakers."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
+ return '<section class="card"><h2>'+T("TV")+'</h2>'+tgl("tvon",TV.on,T("Show the score on a TV"),T("Player names and scores are sent through Google Firebase while this is on."))+(TV.on?'<div class="tvb"><p>'+T("Open {0} in the TV's web browser and enter the code:",'<b>dartpocket.com/tv</b>')+'</p><strong id="tvc">'+tvCodeText()+'</strong><p>'+T("You can also scan the QR code on the TV.")+' '+T("The code works for ten minutes. The TV then stays connected by itself.")+'</p><span id="tvs" class="tvs '+TVS+'" role="status">'+tvStatText()+'</span></div>'+tgl("tvsnd",TV.snd,T("Sound on the TV"),T("Darts and fanfare from the TV speakers."))+tgl("tvvo",TV.vo,T("Commentator on the TV"),T("Calls the big moments in English from the TV speakers."))+'<button class="btn sec" style="margin-top:8px" data-a="tvnew">'+T("New code")+'</button>':"")+'</section>'}
 document.addEventListener("change",function(e){if(e.target.dataset&&e.target.dataset.a==="tvsnd"){TV.snd=e.target.checked;tvStore();tvPush();return}if(e.target.dataset&&e.target.dataset.a==="tvvo"){TV.vo=e.target.checked;tvStore();if(TV.vo)say("test");else tvPush();return}if(!e.target.dataset||e.target.dataset.a!=="tvon")return;TV.on=e.target.checked;if(!TV.room)TV.room=tvRoom();tvStore();if(TV.on){TVSENT=undefined;TVS="";tvPush()}else{tvClear(TV.room);tvUnpair()}settingsView()});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a=tvnew]");if(!b)return;var o=TV.room;TV.room=tvRoom();tvStore();tvUnpair();tvClear(o);tvPush();settingsView()});

@@ -12,14 +12,28 @@ function dec(x){return x===null||x===undefined?"–":x.toFixed(1).replace(".",I1
 var LOGO='<span class="lg">DA<i>R</i>T <b>POCKET</b></span>';
 /* ---------- kod ---------- */
 function pinView(msg){
- code="";var h="",i;for(i=0;i<6;i++)h+=pin.charAt(i)?esc(pin.charAt(i)):"<u>–</u>";
- S.innerHTML='<div class="top"><span class="e"></span>'+LOGO+'</div><div class="mid"><p>'+T("Turn on TV in the DartPocket settings on your phone and enter the code here")+'</p>'+(msg?'<p role="alert" style="color:#F5B83D">'+T(msg)+'</p>':"")+'<div id="pin">'+h+'</div><div class="kb">'+["1","2","3","4","5","6","7","8","9","C","0","⌫"].map(function(k){return '<button type="button" data-k="'+k+'"'+(k==="⌫"?' aria-label="'+T("Delete")+'"':"")+'>'+k+'</button>'}).join("")+'</div></div>'}
+ code="";var h="",i,Q=qrWait();for(i=0;i<6;i++)h+=pin.charAt(i)?esc(pin.charAt(i)):"<u>–</u>";
+ S.innerHTML='<div class="top"><span class="e"></span>'+LOGO+'</div><div class="mid"><p>'+T("Turn on TV in the DartPocket settings on your phone and enter the code here")+'</p>'+(msg?'<p role="alert" style="color:#F5B83D">'+T(msg)+'</p>':"")+(Q?'<div class="two"><div class="qr">'+Q+'<p>'+T("Scan with your phone")+'</p></div><div class="qr">':"<div>")+'<div id="pin">'+h+'</div><div class="kb">'+["1","2","3","4","5","6","7","8","9","C","0","⌫"].map(function(k){return '<button type="button" data-k="'+k+'"'+(k==="⌫"?' aria-label="'+T("Delete")+'"':"")+'>'+k+'</button>'}).join("")+'</div></div>'+(Q?'</div>':"")+'</div>'}
 function key(k){
  if(k==="C")pin="";else if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
  if(pin.length===6){find(pin);return}
  pinView();var b=S.querySelector('[data-k="'+k+'"]');if(b)b.focus()}
 document.addEventListener("click",function(e){var t=e.target;if(t.getAttribute&&t.getAttribute("data-k"))key(t.getAttribute("data-k"));else if(t.id==="chg"){stop();put(K,"");pin="";pinView()}});
 document.addEventListener("keydown",function(e){if(code)return;var k=e.key||"",n=e.keyCode;if(!/^\d$/.test(k)&&((n>=48&&n<=57)||(n>=96&&n<=105)))k=String((n-48)%48);if(/^\d$/.test(k)){key(k);e.preventDefault()}else if(k==="Backspace"){key("⌫");e.preventDefault()}});
+/* QR-koden: TV:n hittar på ett rum, mobilen läser in det och börjar skicka dit. Då behövs ingen kod. */
+var QR="",qs=null,qt=null,qb=0;
+function qrWait(){
+ if(!window.DartQR||!window.crypto||!crypto.getRandomValues||!window.Uint8Array)return "";
+ if(!QR){var a=new Uint8Array(24),c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",i;crypto.getRandomValues(a);for(i=0;i<24;i++)QR+=c.charAt(a[i]%c.length)}
+ if(!qs&&!qt)qrOpen();return DartQR.svg(location.protocol+"//"+location.host+"/?tv="+QR)}
+function qrGot(d){if(!code&&d&&d.d)start(QR)}
+function qrOpen(){
+ clearTimeout(qt);qt=null;qb=Date.now();var u=C.url+"/rooms/"+QR+".json";
+ if(!window.EventSource){var x=new XMLHttpRequest();x.open("GET",u);x.onload=function(){try{qrGot(JSON.parse(x.responseText))}catch(e){}};x.send();qt=setTimeout(qrOpen,3000);return}
+ qs=new EventSource(u);qs.addEventListener("put",function(e){qb=Date.now();var m;try{m=JSON.parse(e.data)}catch(x){return}if(m)qrGot(m.path==="/"?m.data:{d:1})});
+ qs.addEventListener("keep-alive",function(){qb=Date.now()});qs.onerror=function(){qrStop();if(!code)qt=setTimeout(qrOpen,5000)}}
+function qrStop(){clearTimeout(qt);qt=null;if(qs)qs.close();qs=null}
+setInterval(function(){if(!code&&qs&&Date.now()-qb>75000){qrStop();qrOpen()}},15000);
 /* koden är en tillfällig hänvisning till rummet */
 function find(c){
  var x=new XMLHttpRequest();function bad(m){if(code)return;pin="";pinView(m)}
@@ -31,7 +45,7 @@ function find(c){
 function url(){return C.url+"/rooms/"+code+".json"}
 function stop(){if(src)src.close();src=null;clearInterval(poll);clearTimeout(retry);poll=null;last="";seen=null}
 function online(ok){OFF.style.display=ok?"none":"block";OFF.textContent=T("No connection. Trying again …")}
-function start(c){DartCaller.load("rost/");stop();code=c;put(K,c);wait();connect()}
+function start(c){qrStop();QR="";DartCaller.load("rost/");stop();code=c;put(K,c);wait();connect()}
 function connect(){
  clearTimeout(retry);if(src)src.close();src=null;
  if(!window.EventSource){startPoll();return}

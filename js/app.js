@@ -2,7 +2,7 @@ var GAMES=[
  {id:"x01",name:"301–701",desc:"Count down from the starting score to exactly zero."},
  {id:"cricket",name:"Cricket",desc:"Close 20–15 and Bull. Score on numbers your opponents have not closed."},
  {id:"clock",name:"Clock",desc:"Around the Clock: hit 1 to 20 in order, then Bull."}];
-var APPVER="2.11.1";
+var APPVER="2.12.0";
 var HIST=[],SF="alla",SETUP={game:"x01",start:301,dbl:false,names:["",""],legs:1,sets:1,entry:"total",voice:false,vl:"",snd:false,bot:0,wake:true},G=null,KP="",MULT=1;
 var E=window.Engine,LS=null;try{LS=window.localStorage}catch(e){}
 var IDB=null;try{IDB=window.indexedDB||null}catch(e){}
@@ -48,7 +48,7 @@ function setupView(){
  SETUP.names.forEach(function(nm,i){var g=ST.guest(nm),p=g?null:ST.byName(PLAYERS,nm),t=g?T("Player {0}",i+1):nm;h+='<div class="slot'+(g?" g":"")+'"><button data-a="slot" data-v="'+i+'" aria-label="'+esc(T("{0}, change player",t))+'">'+av(p,g?String(i+1):nm)+'<span class="nm2">'+esc(t)+'</span></button>'+(n>1||!g?'<button class="rm" data-a="del" data-i="'+i+'" aria-label="'+esc(T("Remove {0} from the match",t))+'">'+ICO.x+'</button>':"")+'</div>'});
  if(SETUP.bot)h+='<div class="slot"><button data-a="slot" data-v="bot" aria-label="'+T("{0}, change level",DartBot.name(SETUP.bot))+'">'+botAv()+'<span class="nm2">'+DartBot.name(SETUP.bot)+'</span></button><button class="rm" data-a="delbot" aria-label="'+T("Remove the computer from the match")+'">'+ICO.x+'</button></div>';
  if(tot<8)h+='<div class="slot add"><button data-a="slot" data-v="'+n+'"><span class="av" aria-hidden="true">+</span><span class="nm2">'+T("Add")+'</span></button></div>';
- h+='</div><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
+ h+='</div><button class="rule" data-a="cocalc"><span>'+T("Checkout calculator")+'</span><i>'+ICO.next+'</i></button><div class="go"><button class="btn" data-a="start-game">'+T("Start match")+'</button></div>';
  leave();nav("home");app.classList.add("hm");app.innerHTML=h;if(SHEET&&SHEET.k!=="cup")sheetView()}
 function openSheet(s){SHEET=s;sheetView();ov.firstChild.scrollTop=0}
 function closeSheet(){if(!SHEET)return;SHEET=null;ov.hidden=true;ov.className="";ov.innerHTML=""}
@@ -119,10 +119,10 @@ function record(){G.hid="h"+Date.now().toString(36)+Math.random().toString(36).s
 function result(m){if(!m.fmt)return "";var a=m.fmt.sets>1?m.sets:m.fmt.legs>1?m.legs:null;return a?a.join("–"):""}
 function dec(x){return x==null?"–":x.toFixed(1).replace(".",I18N.lang==="en"?".":",")}
 function showWin(){
- var res=result(G),x=G.type==="x01";
+ var res=result(G),x=G.type==="x01",two='<div class="row wr2"><button class="btn sec" data-a="undo">'+T("Undo last")+'</button><button class="btn sec" data-a="share">'+T("Share result")+'</button></div>';
  ov.hidden=false;ov.innerHTML='<div class="box"><div class="bigcup">'+cup(gp(G.win))+'</div><div class="w">'+esc(T("{0} wins!",G.names[G.win]))+'</div>'+(res&&G.names.length===2?'<div class="res">'+res+'</div>':"")
  +(x?'<table class="ws"><tr><th></th><th>'+T("Average")+'</th><th>'+T("Checkout")+'</th><th>180</th><th>140+</th><th>100+</th></tr>'+G.names.map(function(n,i){var s=G.st[i];return '<tr><td>'+esc(n)+'</td><td>'+dec(E.avg(s))+'</td><td>'+(s.co||"–")+'</td><td>'+s.n180+'</td><td>'+s.n140+'</td><td>'+s.n100+'</td></tr>'}).join("")+'</table>':"")
- +(G.cup?'<button class="btn" data-a="cback">'+T("To the tournament")+'</button><button class="btn sec" data-a="undo">'+T("Undo last")+'</button></div>':'<p>'+T("Matches won in this series:")+' '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">'+T("Rematch")+'</button><button class="btn sec" data-a="undo">'+T("Undo last")+'</button><button class="btn sec" data-a="menu">'+T("New match / settings")+'</button></div>')}
+ +(G.cup?'<button class="btn" data-a="cback">'+T("To the tournament")+'</button>'+two+'</div>':'<p>'+T("Matches won in this series:")+' '+G.names.map(function(n,i){return esc(n)+" "+G.wins[i]}).join(" · ")+'</p><button class="btn" data-a="rematch">'+T("Rematch")+'</button>'+two+'<button class="btn sec" data-a="menu">'+T("New match / settings")+'</button></div>')}
 function askEnd(next){
  clearFx();
  var pos=G.fmt.sets>1?T("Score in sets: {0}.",G.sets.join("–"))+" ":G.fmt.legs>1?T("Score in legs: {0}.",G.legs.join("–"))+" ":"";
@@ -373,5 +373,5 @@ document.addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.da
 (function(){var v=document.getElementById("spv");if(v)v.textContent=T("Version {0}",APPVER)})();
 /* utroparen: hämta ropen i förväg och väck ljudet vid första trycket, annars missas det första ropet */
 document.addEventListener("click",function(){if(SETUP.voice&&SETUP.vl==="caller"){DartSound.unlock();DartCaller.load("tv/rost/")}},true);
-load().then(function(){loadPlayers();loadCups();tvLoad();setupView()});
+load().then(function(){loadPlayers();loadCups();tvLoad();setupView();tvLink()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});

@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 2.12.0 – ej publicerad
+
+- Spelarstatistik för 7 dagar, 30 dagar, 1 år eller allt, med jämförelse mot perioden innan.
+- Nytt ur sparade omgångar: snitt på första nio pilarna, poäng per omgång och hur ofta en möjlig utgång togs. Räknas bara på matcher från 2.11 och framåt.
+- Utgångskalkylator med andra vägar, för dubbel och rak utgång.
+- Dela resultatet som bild efter en match.
+- QR-kod på TV-sidan: läs av den med mobilen i stället för att skriva in koden.
+
 ## 2.11.1 – 2027-01-02
 
 - TV-läget är synligt för alla, under Inställningar.

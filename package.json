@@ -1,6 +1,6 @@
 {
   "name": "dartpocket",
-  "version": "2.11.1",
+  "version": "2.12.0",
   "private": true,
   "description": "Bara för tester. Appen själv har inga beroenden och inget byggsteg.",
   "scripts": {
@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0",
+    "jsqr": "^1.4.0",
     "playwright": "1.63.0",
     "targaryen": "^3.1.0"
   }

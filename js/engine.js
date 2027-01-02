@@ -28,6 +28,12 @@ var OUT={d:buildOuts(true),s:buildOuts(false)};
 function checkout(rem,darts,dbl){
   if(darts===undefined)darts=3;if(dbl===undefined)dbl=true;
   var t=OUT[dbl?"d":"s"][darts],x=t&&t[rem];return x?x.l.join(" "):null}
+/* de n lättaste vägarna ut, lättast först. Samma pilar i annan ordning räknas som en väg. */
+function routes(rem,darts,dbl,n){
+  var t=OUT[dbl?"d":"s"],L=[],have={};
+  SEGS.forEach(function(g){var b;if(g.s===rem&&(!dbl||g.d))L.push({c:dbl?g.f:g.c,l:[g.l]});
+    if(darts>1&&(b=t[darts-1][rem-g.s]))L.push({c:b.c+g.c+2.5,l:[g.l].concat(b.l)})});
+  return L.sort(function(a,b){return Math.round((a.c-b.c)*1e6)}).filter(function(x){var k=x.l.slice(0,-1).sort().join()+"|"+x.l[x.l.length-1];if(have[k])return false;have[k]=1;return true}).slice(0,n).map(function(x){return x.l})}
 /* hur svår den bästa utgången är; oändligt om ingen finns */
 function outCost(rem,darts,dbl){var x=OUT[dbl?"d":"s"][darts][rem];return x?x.c:Infinity}
 function outDarts(total,dbl){return [1,2,3].filter(function(k){return exact(total,k,dbl)})}
@@ -58,7 +64,7 @@ var SNAP=["p","cur","darts","over","win","tn","legs","sets","st","setIdx","legId
    En match som påbörjades före 2.11 har ingen logg, hellre än en halv. */
 function tok(n,m){return n?["","S","D","T"][m]+n:"M"}
 function note(G,t){if(G.log)G.log.push(t)}
-function snap(G){var s={};SNAP.forEach(function(k){s[k]=G[k]});if(G.log)s.ln=G.log.length;G.hist.push(JSON.stringify(s));if(G.hist.length>300)G.hist.shift()}
+function snap(G){if(!G.hist)return;var s={};SNAP.forEach(function(k){s[k]=G[k]});if(G.log)s.ln=G.log.length;G.hist.push(JSON.stringify(s));if(G.hist.length>300)G.hist.shift()}
 function undo(G){if(!G||!G.hist.length)return false;var s=JSON.parse(G.hist.pop());SNAP.forEach(function(k){if(s[k]!==undefined)G[k]=s[k]});if(G.log)G.log.length=s.ln||0;return true}
 function next(G){G.cur=(G.cur+1)%G.p.length;G.darts=0;G.tn=[]}
 function legWon(G,i){
@@ -121,14 +127,14 @@ function clockHit(G,hit){
 /* Spela upp en sparad match från loggen. Ger matchen i sitt slutläge, eller null om loggen saknas eller inte stämmer. each(G, händelse) anropas efter varje steg. */
 function replay(h,each){
   if(!h||typeof h.log!=="string"||!h.log||!h.fmt)return null;
-  var G=create({type:h.type,start:h.start,dbl:h.dbl,legs:h.fmt.legs,sets:h.fmt.sets,names:h.names,first:h.first}),L=h.log.split(" "),i,t,d,e;
+  var G=create({type:h.type,start:h.start,dbl:h.dbl,legs:h.fmt.legs,sets:h.fmt.sets,names:h.names,first:h.first}),L=h.log.split(" "),i,t,d,e;G.hist=null; /* ingen ångrahistorik: då går det snabbt även med tusentals matcher */
   for(i=0;i<L.length;i++){
     if(G.over)return null;
     t=L[i];d=/^([SDT])(\d+)$/.exec(t);d=d?[+d[2],"_SDT".indexOf(d[1])]:t==="M"?[0,1]:null;
     e=t==="-"&&G.type!=="x01"?endTurn(G):G.type==="clock"?clockHit(G,t==="1"):G.type==="cricket"?(d?cricketDart(G,d[0],d[1]):null):d?throwDart(G,d[0],d[1]):/^\d+(\/[12])?$/.test(t)?submitTotal(G,parseInt(t,10),+t.split("/")[1]||3):null;
     if(!e||e.ev==="reject")return null;
-    G.hist.length=0;if(each)each(G,e)}
-  return G.over&&G.win===h.win?G:null}
+    if(each)each(G,e)}
+  G.hist=[];return G.over&&G.win===h.win?G:null}
 function endTurn(G){snap(G);note(G,"-");var i=G.cur;next(G);return {ev:"next",i:i}}
 function avg(st){return st&&st.d?st.s/st.d*3:null}
 
@@ -145,7 +151,7 @@ function upgradeGame(g){
   g.hist=(g.hist||[]).map(function(s){var o=fill(JSON.parse(s));o.wins=g.wins;return JSON.stringify(o)});
   return g}
 
-var api={CN:CN,need:need,clone:clone,checkout:checkout,outCost:outCost,outDarts:outDarts,possible:possible,dartVal:dartVal,dartLab:dartLab,turnSum:turnSum,
+var api={CN:CN,need:need,clone:clone,checkout:checkout,routes:routes,outCost:outCost,outDarts:outDarts,possible:possible,dartVal:dartVal,dartLab:dartLab,turnSum:turnSum,
   create:create,snap:snap,undo:undo,submitTotal:submitTotal,throwDart:throwDart,cricketDart:cricketDart,clockHit:clockHit,endTurn:endTurn,replay:replay,avg:avg,upgradeGame:upgradeGame};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.Engine=api;
 })(typeof self!=="undefined"?self:this);
